@@ -1073,3 +1073,20 @@ table.roomy td, table.roomy th { padding: 10px 12px; }
 .button.danger-solid { background: oklch(0.52 0.19 25); color: var(--ink-inverse); border-color: transparent; }
 .button.danger-solid:hover { background: oklch(0.45 0.18 25); }
 :root[data-theme='dark'] .button.danger-solid { background: oklch(0.7 0.15 25); color: oklch(0.2 0.012 40); }
+
+/* ==== Compact evaluation questions ==== */
+.wizard-card, .wizard-head { max-width: 1040px; margin-inline: auto; }
+.wizard-card { padding: 20px 24px; }
+.question-list { gap: 10px; }
+.question-list > .field { padding: 12px 16px; border-radius: 10px; gap: 4px; }
+.question-list > .field .field-label { font-size: 0.875rem; }
+.question-list > .field .field-help { margin: 0; }
+.rating-options.rating-cards { gap: 8px; margin-top: 6px; }
+.rating-cards .rating-option { min-height: 44px; flex-direction: row; gap: 8px; padding: 6px 8px; border-width: 1px; border-radius: 8px; }
+.rating-cards .rating-option b { font-size: 1rem; }
+.rating-cards .rating-option span { font-size: 0.75rem; line-height: 1.2; }
+.rating-cards .rating-option:hover { transform: none; }
+.rating-cards .rating-option.selected { box-shadow: none; }
+.rating-cards .rating-option.selected span { color: var(--ink-inverse); }
+:root[data-theme='dark'] .rating-cards .rating-option.selected, :root[data-theme='dark'] .rating-cards .rating-option.selected b, :root[data-theme='dark'] .rating-cards .rating-option.selected span { color: oklch(0.2 0.012 40); }
+@media (max-width: 900px) { .rating-cards .rating-option { flex-direction: column; gap: 0; min-height: 52px; } .rating-cards .rating-option span { font-size: 0.6875rem; } }
