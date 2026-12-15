@@ -7,6 +7,7 @@ import { PageHeader } from '../components/common.jsx';
 import { clearDraft, draftKey, useDraft } from '../lib/draft.js';
 import { visibleHubFields } from '../lib/hubForm.js';
 import { isAllSites, siteOptionsFor } from '../lib/sites.js';
+import { formRoles } from '../nav.js';
 
 export function flattenFields(form) {
   if (Array.isArray(form.fields)) return form.fields;
@@ -21,9 +22,9 @@ export const HUB_COLLECTIONS = { demoRequest: 'demoRequests', material: 'materia
 
 export function FormsHub({ structure, user, notice, initialFormId = null }) {
   const forms = useMemo(() => (structure.forms || []).filter((form) =>
-    ['demoRequest', 'material', 'activities'].includes(form.id) ||
-    (form.id && !form.builtin && form.id !== 'tof' && !form.id.startsWith('_')),
-  ), [structure.forms]);
+    (['demoRequest', 'material', 'activities'].includes(form.id) ||
+    (form.id && !form.builtin && form.id !== 'tof' && !form.id.startsWith('_'))) && formRoles(form).includes(user.role),
+  ), [structure.forms, user.role]);
   const [picked, setPicked] = useState(null);
   const selected = initialFormId ? forms.find((item) => item.id === initialFormId) || null : picked;
   const [values, setValues] = useState({});

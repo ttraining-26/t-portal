@@ -66,10 +66,12 @@ export const ROUTES = [
     show: (user, structure, access) => (user.role === 'admin' || user.role === 'supervisor' || user.permissions?.canManageUsers === true) && canSee(user, access, 'userManagement') },
 ];
 
+/** A form may list its own `roles` (Briefing / Debriefing is open to trainers); otherwise the manager roles apply. */
+export const formRoles = (form) => (Array.isArray(form?.roles) && form.roles.length ? form.roles : HUB_ROLES);
+
 export function customFormRoutes(user, structure, access) {
-  if (!HUB_ROLES.includes(user.role)) return [];
   return (structure.forms || [])
-    .filter((form) => form.id && !form.builtin && !BUILTIN_FORM_IDS.includes(form.id) && !form.id.startsWith('_'))
+    .filter((form) => form.id && !form.builtin && !BUILTIN_FORM_IDS.includes(form.id) && !form.id.startsWith('_') && formRoles(form).includes(user.role))
     .map((form) => ({
       id: `custom-form:${form.id}`, label: form.label || form.name || titleCase(form.id), icon: FilePlus2,
       group: 'forms', formId: form.id, desc: form.description || 'Custom workflow', badge: form.badge || 'Custom', formKey: form.id, show: () => true,

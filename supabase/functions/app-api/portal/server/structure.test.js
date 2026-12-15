@@ -8,7 +8,7 @@ test('missing portal configuration restores the full built-in form schema', () =
 
   assert.equal(structure.sections.floorSupport.length, DEFAULT_STRUCTURE.sections.floorSupport.length);
   assert.ok(structure.sections.sideBySideOjt.some((question) => question.id === 'sbojtPlayvoxDocumentation'));
-  assert.equal(structure.forms.length, DEFAULT_STRUCTURE.forms.length);
+  assert.equal(structure.forms.length, DEFAULT_STRUCTURE.forms.length + 2); // + RCA & Validation, Briefing / Debriefing
   assert.ok(structure.sites.length > 0);
 });
 
@@ -18,6 +18,6 @@ test('partial portal configuration preserves custom sections and fills missing d
 
   assert.deepEqual(structure.sections, customSections);
   assert.deepEqual(structure.hiddenModules, ['reports']);
-  assert.equal(structure.forms.length, DEFAULT_STRUCTURE.forms.length);
+  assert.equal(structure.forms.length, DEFAULT_STRUCTURE.forms.length + 2); // + RCA & Validation, Briefing / Debriefing
   assert.deepEqual(structure.sites, DEFAULT_STRUCTURE.sites);
 });

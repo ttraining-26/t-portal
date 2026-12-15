@@ -166,6 +166,7 @@ function validateHubSubmission(input, definition, user) {
     if (allowed.size && key !== 'site' && !allowed.has(key)) continue;
     if (typeof value === 'string') data[key] = value.trim().slice(0, 5000);
     else if (typeof value === 'boolean' || typeof value === 'number') data[key] = value;
+    else if (Array.isArray(value)) data[key] = value.filter((item) => typeof item === 'string').map((item) => item.trim().slice(0, 200)).slice(0, 50);
   }
   const errors = [];
   for (const field of definition ? visibleHubFields(definition, data) : fields) {
@@ -933,7 +934,8 @@ app.post('/api/hub/:collection', originGuard, authRequired(), asyncRoute(async (
     return res.status(403).json({ error: 'This form is not available to your role.' });
   }
   const collection = form.collection;
-  if (!['admin', 'supervisor', 'training_lead', 'sr_trainer'].includes(req.user.role)) {
+  const submitRoles = Array.isArray(form.definition?.roles) && form.definition.roles.length ? form.definition.roles : ['admin', 'supervisor', 'training_lead', 'sr_trainer'];
+  if (!submitRoles.includes(req.user.role)) {
     return res.status(403).json({ error: 'Your role cannot submit this form.' });
   }
   const input = objectBody(req.body?.data);

@@ -2,6 +2,13 @@ import { titleCase } from '../api.js';
 import Select from './Select.jsx';
 import DateField from './DateField.jsx';
 import TimeField from './TimeField.jsx';
+import { Combo, trainerOption, useEvalSources } from './Combo.jsx';
+
+/** Email box that suggests people from the roster (Apps Script `lookup: 'roster'`), but accepts any typed email. */
+function RosterInput({ id, value, onChange, required }) {
+  const { trainers } = useEvalSources();
+  return <Combo id={id} options={trainers.map(trainerOption)} value={value || ''} onChange={onChange} required={required} allowFree placeholder="name@company.com" />;
+}
 
 export function questionLabel(field) {
   if (!field) return '';
@@ -53,6 +60,8 @@ export function Field({ field, value, onChange, required, options = [] }) {
     })}</div>;
   } else if (type === 'textarea') {
     control = <textarea id={id} rows={3} value={value || ''} onChange={(event) => onChange(event.target.value)} required={isRequired} />;
+  } else if (field.lookup === 'roster') {
+    control = <RosterInput id={id} value={value} onChange={onChange} required={isRequired} />;
   } else if (type === 'date') {
     control = <DateField id={id} value={value || ''} onChange={onChange} required={isRequired} />;
   } else if (type === 'time') {

@@ -19,3 +19,24 @@ test('activities sections and fields follow meeting/coaching type', () => {
   assert.ok(ids({ meetingType: 'Action Plan' }).includes('apType'));
   assert.ok(ids({ consequencesApplied: 'Yes' }).includes('attributeName'));
 });
+
+test('RCA & Validation and Briefing / Debriefing forms are added to every structure', async () => {
+  const forms = normalizeStructure({ forms: [{ id: 'material', label: 'Material' }] }).forms;
+  const rca = forms.find((form) => form.id === 'contactValidation');
+  const brief = forms.find((form) => form.id === 'briefingDebrief');
+  assert.equal(rca.collection, 'cf_contactValidation');
+  assert.equal(brief.collection, 'cf_briefingDebrief');
+  assert.ok(brief.roles.includes('trainer') && !rca.roles);
+  const ids = (data) => visibleHubFields(rca, data).map((field) => field.id);
+  assert.ok(ids({ kpi: 'AHT' }).includes('aht_opportunity') && !ids({ kpi: 'AHT' }).includes('sat_rca'));
+  assert.ok(ids({ kpi: 'SAT', sat_rca: 'Skill' }).includes('sat_skillArea'));
+  assert.ok(ids({ kpi: 'Quality', q_rcaLevel: 'Behavior', q_behavior: 'Discipline' }).includes('q_behaviorDetail'));
+  assert.ok(ids({ lob: 'Rider Support' }).includes('contactDriverRS'));
+  assert.ok(visibleHubFields(brief, {}).some((field) => field.id === 'attachment' && field.upload));
+});
+
+test('saved definitions of the validation forms are not overwritten', () => {
+  const saved = { id: 'briefingDebrief', label: 'My briefing', collection: 'cf_briefingDebrief', sections: { session: [] } };
+  const forms = normalizeStructure({ forms: [saved] }).forms;
+  assert.equal(forms.find((form) => form.id === 'briefingDebrief').label, 'My briefing');
+});
