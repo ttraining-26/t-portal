@@ -43,7 +43,7 @@ export function AuthScreen({ onLogin, onNotice, onTrainee }) {
         <div className="brand-foot"><span className="live-dot" /> QUALITY OPERATIONS WORKSPACE</div>
       </section>
       <form className="auth-card" onSubmit={submit}>
-        <span className="eyebrow red">SECURE SIGN IN</span>
+        <span className="eyebrow red">Secure sign in</span>
         <h2>{forgot ? 'Reset your password' : 'Welcome back'}</h2>
         <p className="muted">{forgot ? 'If your account is active, we’ll email a reset link.' : 'Sign in to your training workspace.'}</p>
         <Field field={{ id: 'email', label: 'Work email', type: 'email' }} value={email} onChange={setEmail} required />
@@ -54,7 +54,7 @@ export function AuthScreen({ onLogin, onNotice, onTrainee }) {
           {forgot ? 'Back to sign in' : 'Forgot password?'}
         </button>
         {!forgot && <div className="trainee-join">
-          <span className="eyebrow red">TRAINEE?</span>
+          <span className="eyebrow red">Are you a trainee?</span>
           <p className="muted">Join your batch room with the code from your trainer.</p>
           <div className="trainee-join-row field">
             <input aria-label="Batch room code" placeholder="RM-ABC123" value={roomCode} maxLength={16} autoComplete="off"

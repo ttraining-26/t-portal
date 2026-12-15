@@ -86,7 +86,7 @@ export default function TraineeApp({ initialRoom = '', onExit }) {
         <p>Typing simulator for trainees</p>
       </section>
       <form className="auth-card" onSubmit={join}>
-        <span className="eyebrow red">TRAINEE SIGN IN</span>
+        <span className="eyebrow red">Trainee sign in</span>
         <h2>Enter your room</h2>
         {roomInfo
           ? <p className="muted">{roomInfo.team_name} ({roomInfo.department}), trainer {roomInfo.trainer_name}</p>
