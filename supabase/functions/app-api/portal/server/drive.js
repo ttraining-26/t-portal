@@ -2,6 +2,7 @@
 //   GOOGLE_SERVICE_ACCOUNT_JSON  – the key JSON (or base64 of it)
 //   DRIVE_MATERIALS_FOLDER_ID    – a Drive folder shared with the service account as Editor
 // Without both, upload is reported as unavailable and users paste a Drive link instead.
+import { Buffer } from 'node:buffer';
 import { createSign } from 'node:crypto';
 import { getRuntimeEnv } from './runtime.js';
 

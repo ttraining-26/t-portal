@@ -1,6 +1,7 @@
 // HTTPS email delivery (Resend). Credentials are read only by the server.
 //   RESEND_API_KEY – Resend API key (secret; never commit)
 //   MAIL_FROM      – verified sender, e.g. "Training Team <training@your-domain>"
+import { Buffer } from 'node:buffer';
 import { getRuntimeEnv } from './runtime.js';
 
 const RESEND_URL = 'https://api.resend.com';

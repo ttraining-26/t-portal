@@ -1,4 +1,5 @@
 import { getRuntimeEnv, resetLink } from './runtime.js';
+import { Buffer } from 'node:buffer';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cleanProfile, getPermissionDocument, getUserRow, saveUserData, saveUserDataIfAuthMatches } from './db.js';
 import { sendPortalEmail } from './mailer.js';
