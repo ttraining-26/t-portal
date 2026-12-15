@@ -4,6 +4,11 @@ import { api, dateLabel } from '../api.js';
 import { accessLabel } from '../nav.js';
 import { BarChart, average, useSubmissions, weeklyCounts } from './Reports.jsx';
 
+/** Colour family per workflow so cards are easy to tell apart at a glance (all within the brand palette). */
+const TONES = { evaluation: 'tone-orange', 'team-changes': 'tone-plum', 'roster-review': 'tone-plum', demoRequests: 'tone-amber', materials: 'tone-teal', activities: 'tone-green', reports: 'tone-brown', 'sim-rooms': 'tone-blue', 'sim-scores': 'tone-amber', 'sim-bank': 'tone-plum', typing: 'tone-blue', roster: 'tone-green', hub: 'tone-brown', users: 'tone-brown' };
+const TONE_CYCLE = ['tone-orange', 'tone-teal', 'tone-plum', 'tone-green', 'tone-blue', 'tone-amber'];
+const toneFor = (id) => TONES[id] || TONE_CYCLE[[...String(id)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONE_CYCLE.length];
+
 export default function Overview({ user, routes, query, onNavigate }) {
   const { rows, total, error } = useSubmissions(1);
   const [demos, setDemos] = useState(null);
@@ -71,12 +76,7 @@ export default function Overview({ user, routes, query, onNavigate }) {
       </section>
 
       {has('demoRequests') && visible('demo requests schedule completion') && (
-        <div className="lower-grid">
-          <button className="lower-card" onClick={() => onNavigate('demoRequests')}>
-            <span className="widget-icon"><CalendarDays size={19} /></span>
-            <span className="lower-copy"><span className="eyebrow-dark">Schedule</span><strong>Demo requests</strong><small>Open requests and manage trainer demo scheduling.</small></span>
-            <ArrowRight size={16} />
-          </button>
+        <div className="lower-grid single">
           <button className="lower-card" onClick={() => onNavigate('reports')}>
             <span className="ring" style={{ '--pct': `${completion}%` }}><strong>{demos ? `${completion}%` : '—'}</strong></span>
             <span className="lower-copy"><span className="eyebrow-dark">Completion</span><strong>Demo outcomes</strong><small>{demos ? `${resolved} of ${totalDemos} requests have a result` : 'Loading demo results'}</small></span>
@@ -92,7 +92,7 @@ export default function Overview({ user, routes, query, onNavigate }) {
             const Icon = route.icon;
             return (
               <button key={route.id} className="hub-card" onClick={() => onNavigate(route.id)}>
-                <span className="hub-icon"><Icon size={20} /></span>
+                <span className={`hub-icon ${toneFor(route.id)}`}><Icon size={20} /></span>
                 <h3>{route.label}</h3><p>{route.desc}</p>
                 <span className="hub-badge">{route.badge || 'Tool'}</span><ArrowRight className="hub-arrow" size={16} />
               </button>

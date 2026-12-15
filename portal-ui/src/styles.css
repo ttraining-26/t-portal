@@ -1032,3 +1032,28 @@ table.roomy td, table.roomy th { padding: 10px 12px; }
 .auth-brand h1 { font-size: clamp(1.75rem, 1rem + 2vw, 2.5rem); }
 @media (max-width: 1280px) { .dash-layout { grid-template-columns: 1fr; } .dash-side { grid-template-columns: minmax(240px, 300px) 1fr; align-items: start; } }
 @media (max-width: 760px) { .dash-side { grid-template-columns: 1fr; } }
+
+/* ==== Colourful icon tiles (brand-harmonised) ==== */
+.hub-icon, .widget-icon, .workflow-icon { --tone-bg: var(--brand-soft); --tone-fg: var(--brand); background: var(--tone-bg); color: var(--tone-fg); }
+.hub-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; }
+.tone-orange { --tone-bg: oklch(0.94 0.05 55); --tone-fg: oklch(0.52 0.18 45); }
+.tone-amber  { --tone-bg: oklch(0.95 0.07 85); --tone-fg: oklch(0.48 0.11 70); }
+.tone-brown  { --tone-bg: oklch(0.93 0.025 40); --tone-fg: oklch(0.38 0.06 30); }
+.tone-plum   { --tone-bg: oklch(0.94 0.04 320); --tone-fg: oklch(0.45 0.15 320); }
+.tone-green  { --tone-bg: oklch(0.94 0.06 155); --tone-fg: oklch(0.4 0.11 155); }
+.tone-teal   { --tone-bg: oklch(0.94 0.04 195); --tone-fg: oklch(0.42 0.09 205); }
+.tone-blue   { --tone-bg: oklch(0.94 0.04 260); --tone-fg: oklch(0.45 0.14 262); }
+:root[data-theme='dark'] .tone-orange { --tone-bg: oklch(0.34 0.06 50); --tone-fg: oklch(0.82 0.12 55); }
+:root[data-theme='dark'] .tone-amber  { --tone-bg: oklch(0.35 0.06 85); --tone-fg: oklch(0.88 0.11 85); }
+:root[data-theme='dark'] .tone-brown  { --tone-bg: oklch(0.33 0.03 40); --tone-fg: oklch(0.82 0.05 50); }
+:root[data-theme='dark'] .tone-plum   { --tone-bg: oklch(0.34 0.05 320); --tone-fg: oklch(0.84 0.1 320); }
+:root[data-theme='dark'] .tone-green  { --tone-bg: oklch(0.33 0.05 155); --tone-fg: oklch(0.85 0.1 155); }
+:root[data-theme='dark'] .tone-teal   { --tone-bg: oklch(0.33 0.04 200); --tone-fg: oklch(0.84 0.08 200); }
+:root[data-theme='dark'] .tone-blue   { --tone-bg: oklch(0.34 0.05 262); --tone-fg: oklch(0.84 0.09 262); }
+.hub-card:hover { border-color: var(--tone-fg, var(--brand)); }
+.hub-badge { background: var(--surface-soft); }
+.lower-grid.single { grid-template-columns: 1fr; }
+.widget:nth-child(1) .widget-icon { --tone-bg: oklch(0.94 0.05 55); --tone-fg: oklch(0.52 0.18 45); }
+.widget:nth-child(2) .widget-icon { --tone-bg: oklch(0.94 0.04 320); --tone-fg: oklch(0.45 0.15 320); }
+.widget:nth-child(3) .widget-icon { --tone-bg: oklch(0.93 0.025 40); --tone-fg: oklch(0.38 0.06 30); }
+.bar-fill { background: linear-gradient(180deg, oklch(0.7 0.17 50), var(--brand)); }
