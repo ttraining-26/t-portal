@@ -3,6 +3,7 @@ import { Activity, RefreshCw } from 'lucide-react';
 import { PageHeader, Tabs } from '../components/common.jsx';
 import { computeDailyScores } from '../lib/simScores.js';
 import { simApi } from '../lib/simApi.js';
+import Select from '../components/Select.jsx';
 
 const cairoTime = (iso) => {
   try { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(iso)); } catch { return String(iso || ''); }
@@ -38,10 +39,10 @@ export default function SimScores() {
     <>
       <PageHeader eyebrow="TYPING SIMULATOR" title="Scores and live feed" description="Daily results from the batch rooms you can see."
         action={<><label className="field inline"><span className="field-label">Room</span>
-          <select value={room} onChange={(event) => setRoom(event.target.value)}>
+          <Select value={room} onChange={(event) => setRoom(event.target.value)}>
             <option value="ALL">All rooms</option>
             {(state?.rooms || []).map((item) => <option key={item.room_code} value={item.room_code}>{item.team_name} ({item.room_code})</option>)}
-          </select></label>
+          </Select></label>
           <button className="button quiet" onClick={refresh}><RefreshCw size={16} /> Refresh</button></>} />
       {error && <div className="notice error">{error}</div>}
       {!state && !error && <div className="loading-screen"><span className="loader" /> Loading scores…</div>}

@@ -1,4 +1,7 @@
 import { titleCase } from '../api.js';
+import Select from './Select.jsx';
+import DateField from './DateField.jsx';
+import TimeField from './TimeField.jsx';
 
 export function questionLabel(field) {
   if (!field) return '';
@@ -27,14 +30,14 @@ export function Field({ field, value, onChange, required, options = [] }) {
   } else if (type === 'yesno' || type === 'select') {
     const choices = type === 'yesno' ? ['Yes', 'No'] : (field.options || field.choices || options);
     control = (
-      <select id={id} value={value || ''} onChange={(event) => onChange(event.target.value)} required={isRequired}>
+      <Select id={id} value={value || ''} onChange={(event) => onChange(event.target.value)} required={isRequired}>
         <option value="">Select…</option>
         {choices.map((choice) => {
           const option = typeof choice === 'object' ? choice.value ?? choice.label : choice;
           const text = typeof choice === 'object' ? choice.label ?? choice.value : choice;
           return <option value={option} key={option}>{text}</option>;
         })}
-      </select>
+      </Select>
     );
   } else if (type === 'multiselect' || type === 'checkboxes') {
     const choices = field.options || field.choices || options;
@@ -50,7 +53,11 @@ export function Field({ field, value, onChange, required, options = [] }) {
     })}</div>;
   } else if (type === 'textarea') {
     control = <textarea id={id} rows={3} value={value || ''} onChange={(event) => onChange(event.target.value)} required={isRequired} />;
-  } else if (['time', 'date', 'email', 'number', 'password', 'url'].includes(type)) {
+  } else if (type === 'date') {
+    control = <DateField id={id} value={value || ''} onChange={onChange} required={isRequired} />;
+  } else if (type === 'time') {
+    control = <TimeField id={id} value={value || ''} onChange={onChange} required={isRequired} />;
+  } else if (['email', 'number', 'password', 'url'].includes(type)) {
     control = <input id={id} type={type} value={value || ''} onChange={(event) => onChange(event.target.value)} required={isRequired} />;
   } else {
     control = <input id={id} type="text" value={value || ''} onChange={(event) => onChange(event.target.value)} required={isRequired} />;

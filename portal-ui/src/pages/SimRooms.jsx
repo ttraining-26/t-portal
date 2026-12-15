@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Pencil, Plus, RefreshCw, Users } from 'lucide-react';
 import { PageHeader, Modal } from '../components/common.jsx';
 import { inviteUrl, simApi } from '../lib/simApi.js';
+import Select from '../components/Select.jsx';
 
 const DEPARTMENTS = ['Customer Care', 'Universal'];
 const TIMERS = [[60, '1 minute'], [120, '2 minutes'], [180, '3 minutes'], [300, '5 minutes']];
@@ -20,14 +21,14 @@ function RoomForm({ room, trainers, canPickTrainer, onSubmit, onCancel, busy }) 
       <label className="field"><span className="field-label">Team name <em>*</em></span>
         <input value={teamName} onChange={(event) => setTeamName(event.target.value)} required maxLength={120} /></label>
       <label className="field"><span className="field-label">Department</span>
-        <select value={department} onChange={(event) => setDepartment(event.target.value)}>{DEPARTMENTS.map((name) => <option key={name}>{name}</option>)}</select></label>
+        <Select value={department} onChange={(event) => setDepartment(event.target.value)}>{DEPARTMENTS.map((name) => <option key={name}>{name}</option>)}</Select></label>
       <label className="field"><span className="field-label">Time per turn</span>
-        <select value={timer} onChange={(event) => setTimer(event.target.value)}>{TIMERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <Select value={timer} onChange={(event) => setTimer(event.target.value)}>{TIMERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></label>
       {canPickTrainer && <label className="field"><span className="field-label">Trainer <em>*</em></span>
-        <select value={trainerId} onChange={(event) => setTrainerId(event.target.value)} required>
+        <Select value={trainerId} onChange={(event) => setTrainerId(event.target.value)} required>
           {!trainers.length && <option value="">No active trainers</option>}
           {trainers.map((trainer) => <option key={trainer.staff_id} value={trainer.staff_id}>{trainer.name} ({trainer.login_email || trainer.staff_id})</option>)}
-        </select></label>}
+        </Select></label>}
       <div className="form-actions">
         <button type="button" className="button quiet" onClick={onCancel}>Cancel</button>
         <button className="button primary" disabled={busy || !teamName.trim() || (canPickTrainer && !trainerId)}>{room ? 'Save changes' : 'Create room'}</button>

@@ -3,6 +3,7 @@ import { Bot, KeyRound, Plus, RefreshCw } from 'lucide-react';
 import { PageHeader, Tabs } from '../components/common.jsx';
 import { simApi } from '../lib/simApi.js';
 import { SCENARIO_CHANNELS, SCENARIO_DEPARTMENTS, geminiPrompt, validateScenario } from '../lib/scenarioForm.js';
+import Select from '../components/Select.jsx';
 
 const KEY_STORAGE = 'tp_gemini_key';
 const blank = { dept: 'Customer Care', channel: 'customer_app', lang: 'EN', driver: '', partner: '', greeting: '',
@@ -69,7 +70,7 @@ export default function SimBank({ notice }) {
     } catch (reason) { setError(reason.message); } finally { setBusy(false); }
   }
 
-  const select = (value, onChange, options) => <select value={value} onChange={(event) => onChange(event.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>;
+  const select = (value, onChange, options) => <Select value={value} onChange={(event) => onChange(event.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>;
   const departments = SCENARIO_DEPARTMENTS.map((name) => [name, name]);
   const languages = [['EN', 'English'], ['AR', 'Arabic']];
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock3, Keyboard, Play, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 import { api, titleCase } from '../api.js';
+import Select from '../components/Select.jsx';
 
 const DURATIONS = [60, 120, 180, 300];
 const requestPortalTyping = (action, payload = {}) => api('/typing', {
@@ -227,18 +228,18 @@ export default function TypingTest({ user, trainee = null }) {
 
           {!running && !result && locked?.rules?.instructions && <div className="notice"><strong>Instructions from your trainer:</strong> {locked.rules.instructions}</div>}
           {!running && !result && <div className="typing-setup">
-            <label className="typing-field"><span>Department</span><select value={department} disabled={busy || loading || Boolean(trainee)} onChange={(event) => setDepartment(event.target.value)}>
+            <label className="typing-field"><span>Department</span><Select value={department} disabled={busy || loading || Boolean(trainee)} onChange={(event) => setDepartment(event.target.value)}>
               <option>Customer Care</option><option>Universal</option>
-            </select></label>
-            <label className="typing-field"><span>Language</span><select value={language} disabled={busy || loading || Boolean(locked)} onChange={(event) => setLanguage(event.target.value)}>
+            </Select></label>
+            <label className="typing-field"><span>Language</span><Select value={language} disabled={busy || loading || Boolean(locked)} onChange={(event) => setLanguage(event.target.value)}>
               <option value="EN">English</option><option value="AR">Arabic</option><option value="ALL">Any language</option>
-            </select></label>
-            <label className="typing-field typing-scenario-field"><span>Conversation</span><select value={selectedScenario?.id || ''} disabled={busy || loading || !available.length} onChange={(event) => setScenarioId(event.target.value)}>
+            </Select></label>
+            <label className="typing-field typing-scenario-field"><span>Conversation</span><Select value={selectedScenario?.id || ''} disabled={busy || loading || !available.length} onChange={(event) => setScenarioId(event.target.value)}>
               {available.map((scenario) => <option key={scenario.id} value={scenario.id}>{scenario.driver} · {titleCase(scenario.channel)}</option>)}
-            </select></label>
-            <label className="typing-field"><span>Time per reply</span><select value={duration} disabled={busy || loading || Boolean(trainee)} onChange={(event) => setDuration(Number(event.target.value))}>
+            </Select></label>
+            <label className="typing-field"><span>Time per reply</span><Select value={duration} disabled={busy || loading || Boolean(trainee)} onChange={(event) => setDuration(Number(event.target.value))}>
               {DURATIONS.map((seconds) => <option key={seconds} value={seconds}>{seconds / 60} minute{seconds === 60 ? '' : 's'}</option>)}
-            </select></label>
+            </Select></label>
             <div className="typing-setup-actions">
               <span>{loading ? 'Loading conversations…' : `${available.length} conversation${available.length === 1 ? '' : 's'} available`}</span>
               <button type="button" className="button primary typing-primary" onClick={startTest} disabled={loading || busy || !selectedScenario}><Play size={16} />{busy ? 'Starting…' : 'Start practice'}</button>

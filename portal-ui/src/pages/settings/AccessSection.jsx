@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Lock, Save } from 'lucide-react';
 import { api } from '../../api.js';
 import { ROLE_LABELS } from './UsersSection.jsx';
+import Select from '../../components/Select.jsx';
 
 const VIS_KEYS = [
   ['tof', 'TOF'], ['demoRequest', 'Demo'], ['material', 'Material'], ['activities', 'Activities'], ['dash', 'Dashboard'],
@@ -59,7 +60,7 @@ export function AccessSection({ notice, readOnly, onSaved }) {
         {isAdminRole && <p className="access-note"><Lock size={14} /> Super Admin access is always enabled and cannot be changed here.</p>}
         <div className="panel-heading"><div><h3>Visible modules</h3><p>Tick what this role may see.</p></div>
           <label className="field inline"><span className="field-label">Data scope</span>
-            <select value={config.dataScopes[role]} disabled={isAdminRole || readOnly} onChange={(event) => setConfig({ ...config, dataScopes: { ...config.dataScopes, [role]: event.target.value } })}>{SCOPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>
+            <Select value={config.dataScopes[role]} disabled={isAdminRole || readOnly} onChange={(event) => setConfig({ ...config, dataScopes: { ...config.dataScopes, [role]: event.target.value } })}>{SCOPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></label></div>
         <div className="vis-grid">{columns.map(([key, label]) => (
           <label key={key} className="flag-item"><input type="checkbox" checked={config.visibility[role][key] !== false} disabled={isAdminRole || readOnly} onChange={(event) => toggle(key, event.target.checked)} /><span><strong>{label}</strong></span></label>
         ))}</div>

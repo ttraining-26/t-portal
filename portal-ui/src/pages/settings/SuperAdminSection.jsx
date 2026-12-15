@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, Plus, Save, Trash2 } from 'lucide-react';
 import { api, titleCase } from '../../api.js';
 import { Tabs } from '../../components/common.jsx';
+import Select from '../../components/Select.jsx';
 
 const TYPES = ['rating', 'yesno', 'select', 'multiselect', 'text', 'textarea', 'email', 'number', 'date', 'time', 'url'];
 const MODULES = [
@@ -41,7 +42,7 @@ function FieldRow({ field, index, count, onChange, onMove, onDup, onDelete }) {
       <div className="form-grid three">
         <label className="field"><span className="field-label">Label</span><input value={field.label || ''} onChange={(e) => onChange({ ...field, label: e.target.value })} /></label>
         <label className="field"><span className="field-label">Type</span>
-          <select value={field.type || 'text'} onChange={(e) => onChange({ ...field, type: e.target.value })}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
+          <Select value={field.type || 'text'} onChange={(e) => onChange({ ...field, type: e.target.value })}>{TYPES.map((t) => <option key={t}>{t}</option>)}</Select></label>
         <label className="field"><span className="field-label">Help text</span><input value={field.sub || ''} onChange={(e) => onChange({ ...field, sub: e.target.value })} /></label>
       </div>
       {hasOptions && <label className="field"><span className="field-label">Options (one per line)</span>
@@ -123,12 +124,12 @@ export function SuperAdminSection({ notice, readOnly, onSaved }) {
           <div className="flag-grid">{MODULES.concat(customForms.map((f) => [f.id, f.label])).map(([id, label]) => (
             <label className="flag-item" key={id}><input type="checkbox" checked={!structure.hiddenModules.includes(id)} onChange={() => toggleModule(id)} /><span>{label}</span></label>))}</div></section>}
         {tab === 'questions' && <section className="panel"><div className="panel-heading"><div><h3>Evaluation questions</h3><p>Edit the questions of each evaluation path.</p></div></div>
-          <label className="field"><span className="field-label">Section</span><select value={sectionKey} onChange={(e) => setSectionKey(e.target.value)}>{Object.keys(structure.sections).map((k) => <option key={k} value={k}>{titleCase(k)} ({structure.sections[k].length})</option>)}</select></label>
+          <label className="field"><span className="field-label">Section</span><Select value={sectionKey} onChange={(e) => setSectionKey(e.target.value)}>{Object.keys(structure.sections).map((k) => <option key={k} value={k}>{titleCase(k)} ({structure.sections[k].length})</option>)}</Select></label>
           <p className="field-help">Scoring and routing use question ids; renaming labels is safe, deleting scored questions changes future percentages only.</p>
           {sectionKey && <FieldList fields={structure.sections[sectionKey] || []} setFields={setSection} />}</section>}
         {tab === 'forms' && <section className="panel"><div className="panel-heading"><div><h3>Custom forms</h3><p>Create extra hub forms; they appear in the Forms hub and the access matrix.</p></div></div>
           <div className="import-row"><input value={newForm} placeholder="New form name" onChange={(e) => setNewForm(e.target.value)} /><button type="button" className="button secondary" onClick={createForm}><Plus size={15} /> Create form</button></div>
-          {!!customForms.length && <label className="field section-gap-top"><span className="field-label">Edit form</span><select value={formId} onChange={(e) => setFormId(e.target.value)}><option value="">Select…</option>{customForms.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>}
+          {!!customForms.length && <label className="field section-gap-top"><span className="field-label">Edit form</span><Select value={formId} onChange={(e) => setFormId(e.target.value)}><option value="">Select…</option>{customForms.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</Select></label>}
           {activeForm && <>
             <label className="field"><span className="field-label">Form name</span><input value={activeForm.label} onChange={(e) => updateForm(activeForm.id, { label: e.target.value })} /></label>
             <FieldList fields={formFields(activeForm)} setFields={(fields) => updateForm(activeForm.id, { fields })} />

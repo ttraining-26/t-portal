@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { api } from '../api.js';
 import { canDo } from '../lib/hubActions.js';
+import Select from '../components/Select.jsx';
 
 const Loading = () => <div className="empty-state"><span className="loader" /> Loading…</div>;
 const Empty = ({ text }) => <div className="empty-state"><strong>Nothing to show</strong><span>{text}</span></div>;
@@ -18,12 +19,12 @@ function useReport(path, params) {
   return { ...state, reload: load };
 }
 
-const Select = ({ label, value, onChange, options, any = 'All' }) => (
+const FilterSelect = ({ label, value, onChange, options, any = 'All' }) => (
   <label className="field"><span className="field-label">{label}</span>
-    <select value={value} onChange={(event) => onChange(event.target.value)}>
+    <Select value={value} onChange={(event) => onChange(event.target.value)}>
       <option value="">{any}</option>
       {options.map((option) => (typeof option === 'object' ? <option key={option.value || option.email} value={option.value ?? option.email}>{option.label ?? option.name}</option> : <option key={option}>{option}</option>))}
-    </select></label>
+    </Select></label>
 );
 
 export function CalibrationTab() {
@@ -39,9 +40,9 @@ export function CalibrationTab() {
           <button key={id} type="button" className={`chip ${filters.mode === id ? 'active' : ''}`} onClick={() => set('mode')(id)}>{label}</button>))}
       </div>
       <div className="report-filters">
-        <Select label="Month" value={filters.month} onChange={set('month')} options={data?.options.months || []} />
-        <Select label="Site" value={filters.site} onChange={set('site')} options={data?.options.sites || []} />
-        <Select label="Assessor" value={filters.assessor} onChange={set('assessor')} options={data?.options.assessors || []} />
+        <FilterSelect label="Month" value={filters.month} onChange={set('month')} options={data?.options.months || []} />
+        <FilterSelect label="Site" value={filters.site} onChange={set('site')} options={data?.options.sites || []} />
+        <FilterSelect label="Assessor" value={filters.assessor} onChange={set('assessor')} options={data?.options.assessors || []} />
       </div>
       {error && <div className="notice error">{error}</div>}
       {loading && !data ? <Loading /> : data && (
@@ -94,9 +95,9 @@ export function ProgressTab({ user, portalPermissions }) {
     <section className="panel">
       <div className="panel-heading"><div><h3>Progress</h3><p>Did each training manager file their own Trainer Evaluation and Coaching for their trainers this month? Evaluations by other assessors do not count here.</p></div></div>
       <div className="report-filters">
-        <Select label="Month" value={filters.month} onChange={set('month')} options={data?.options.months || []} any="Current month" />
-        <Select label="Site" value={filters.site} onChange={set('site')} options={data?.options.sites || []} />
-        <Select label="Supervisor" value={filters.managerEmail} onChange={set('managerEmail')} options={data?.options.supervisors || []} />
+        <FilterSelect label="Month" value={filters.month} onChange={set('month')} options={data?.options.months || []} any="Current month" />
+        <FilterSelect label="Site" value={filters.site} onChange={set('site')} options={data?.options.sites || []} />
+        <FilterSelect label="Supervisor" value={filters.managerEmail} onChange={set('managerEmail')} options={data?.options.supervisors || []} />
       </div>
       {error && <div className="notice error">{error}</div>}
       {note && <div className={`notice ${note.ok ? '' : 'error'}`} role="status">{note.text}</div>}

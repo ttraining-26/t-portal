@@ -5,6 +5,7 @@ import { Modal, PageHeader, Pagination } from '../components/common.jsx';
 import { ApproveModal, ResendModal, ScheduleModal } from '../components/HubActions.jsx';
 import { EXPORT_ROW_CAP, rowsToCsv } from '../lib/csvExport.js';
 import { canDo, canExport, statusesFor } from '../lib/hubActions.js';
+import Select from '../components/Select.jsx';
 
 export function SubmissionTable({ rows, onSelect }) {
   if (!rows.length) return <div className="empty-state"><FileText size={25} /><strong>No submissions to show</strong><span>New evaluations will appear here.</span></div>;
@@ -81,7 +82,7 @@ export function HubRecords({ form, user, portalPermissions }) {
             <tr key={row.id} className="clickable-row" onClick={() => setOpen(row)}>
               <td>{dateLabel(row.createdAt)}</td><td><strong>{title(row)}</strong></td><td>{row.site || '—'}<small>{row.lob || ''}</small></td>
               <td>{row.submittedBy || row.createdBy || '—'}</td><td onClick={(event) => event.stopPropagation()}>{mayEdit
-                ? <select className="status-select" aria-label="Status" value={row.status || statuses[0]} onChange={(event) => changeStatus(row, event.target.value)}>{[...new Set([row.status, ...statuses].filter(Boolean))].map((item) => <option key={item}>{item}</option>)}</select>
+                ? <Select size="sm" className="status-select" aria-label="Status" value={row.status || statuses[0]} onChange={(event) => changeStatus(row, event.target.value)}>{[...new Set([row.status, ...statuses].filter(Boolean))].map((item) => <option key={item}>{item}</option>)}</Select>
                 : <span className="status-tag">{row.status || 'Submitted'}</span>}{row.scheduledDate && <small>{row.scheduledDate} {row.scheduledTime}</small>}</td>
               <td className="row-menu" onClick={(event) => event.stopPropagation()}>
                 <button className="icon-button" aria-label="Row actions" aria-haspopup="menu" aria-expanded={menu === row.id} onClick={() => setMenu(menu === row.id ? null : row.id)}><MoreHorizontal size={17} /></button>

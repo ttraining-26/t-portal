@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { Modal } from './common.jsx';
+import DateField from './DateField.jsx';
+import TimeField from './TimeField.jsx';
 
 const hubPath = (collection, id, tail) => `/hub/${encodeURIComponent(collection)}/${encodeURIComponent(id)}${tail}`;
 
@@ -42,9 +44,9 @@ export function ScheduleModal({ row, canInvite, onClose, onDone }) {
   return <Modal title="Schedule demo" onClose={onClose}>
     <p className="muted">Candidate: <strong>{row.candidateEmail || '—'}</strong> · {row.site || '—'} · {row.demoLob || '—'}</p>
     <div className="form-grid">
-      <label className="field"><span className="field-label">Date</span><input type="date" value={form.date} onChange={set('date')} /></label>
-      <label className="field"><span className="field-label">Start</span><input type="time" value={form.time} onChange={set('time')} /></label>
-      <label className="field"><span className="field-label">End</span><input type="time" value={form.endTime} onChange={set('endTime')} /></label>
+      <label className="field"><span className="field-label">Date</span><DateField value={form.date} onChange={(value) => setForm((current) => ({ ...current, date: value }))} /></label>
+      <label className="field"><span className="field-label">Start</span><TimeField value={form.time} onChange={(value) => setForm((current) => ({ ...current, time: value }))} /></label>
+      <label className="field"><span className="field-label">End</span><TimeField value={form.endTime} onChange={(value) => setForm((current) => ({ ...current, endTime: value }))} /></label>
       <label className="field"><span className="field-label">Candidate name</span><input value={form.candidateName} maxLength={120} onChange={set('candidateName')} /></label>
     </div>
     {canInvite && <label className="check-row"><input type="checkbox" checked={form.sendInvite} onChange={set('sendInvite')} /> Email a calendar invite (.ics) to the candidate and requester</label>}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { api } from '../../api.js';
 import { ROLE_LABELS } from './UsersSection.jsx';
+import Select from '../../components/Select.jsx';
 
 const ACTIONS = [
   ['editStatus', 'Edit submission status'], ['approveMaterials', 'Approve materials'], ['scheduleDemos', 'Schedule demos'],
@@ -69,7 +70,7 @@ export function GeneralSection({ notice, readOnly }) {
             <td><input className="cell-input" type="email" value={item.email} disabled={readOnly} onChange={(event) => setSup(index, 'email', event.target.value)} /></td>
             <td><input className="cell-input narrow" type="number" min="0" value={item.tofTarget} disabled={readOnly} onChange={(event) => setSup(index, 'tofTarget', Number(event.target.value))} /></td>
             <td><input className="cell-input narrow" type="number" min="0" value={item.coachingTarget} disabled={readOnly} onChange={(event) => setSup(index, 'coachingTarget', Number(event.target.value))} /></td>
-            <td><select className="cell-input" value={item.cadence} disabled={readOnly} onChange={(event) => setSup(index, 'cadence', event.target.value)}><option value="monthly">Monthly</option><option value="weekly">Weekly</option></select></td>
+            <td><Select size="sm" className="cell-input" value={item.cadence} disabled={readOnly} onChange={(event) => setSup(index, 'cadence', event.target.value)}><option value="monthly">Monthly</option><option value="weekly">Weekly</option></Select></td>
             <td><button className="icon-button danger" aria-label="Remove" disabled={readOnly} onClick={() => setSupervisors(supervisors.filter((_, i) => i !== index))}><Trash2 size={15} /></button></td></tr>)}</tbody></table></div>
           : <div className="empty-state">No per-manager overrides.</div>}
       </section>

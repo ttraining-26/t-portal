@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Info, Network, Save, TriangleAlert } from 'lucide-react';
 import { api } from '../../api.js';
 import { ROLE_LABELS } from './UsersSection.jsx';
+import Select from '../../components/Select.jsx';
 
 export function HierarchySection({ notice }) {
   const [users, setUsers] = useState([]);
@@ -50,10 +51,10 @@ export function HierarchySection({ notice }) {
         </div>
         <div className="org-manager">
           <label htmlFor={`mgr-${person.email}`}>Reports to</label>
-          <select id={`mgr-${person.email}`} value={current} onChange={(event) => setDrafts({ ...drafts, [person.email]: event.target.value })}>
+          <Select id={`mgr-${person.email}`} value={current} onChange={(event) => setDrafts({ ...drafts, [person.email]: event.target.value })}>
             <option value="">Root leader / no manager</option>
             {sorted.filter((candidate) => candidate.email !== person.email).map((candidate) => <option key={candidate.email} value={candidate.email}>{`${candidate.name || candidate.email} — ${candidate.email}${candidate.team ? ` · ${candidate.team}` : ''}`}</option>)}
-          </select>
+          </Select>
           <button className="button secondary small" disabled={saving === person.email || current === person.reportsToEmail} onClick={() => save(person)}><Save size={13} /> Save</button>
         </div>
         {reports.length > 0 && <div className="org-children">{reports.map((report) => <Node key={report.email} person={report} depth={depth + 1} />)}</div>}
