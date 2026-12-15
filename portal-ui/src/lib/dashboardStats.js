@@ -27,7 +27,7 @@ export function demoOutcome(row) {
 }
 
 export const isDemo = (row) => row.assessmentType === 'Demo' || row.assessmentType === 'Re-demo';
-export const rowDay = (row) => dayOf(row.timestamp || row.createdAt);
+export const rowDay = (row) => dayOf(row.timestamp) || dayOf(row.createdAt) || dayOf(row.date) || dayOf(row.submittedAt);
 export const assessorOf = (row) => row.assessorName || row.assessor || row.assessorEmail || '';
 
 const lower = (value) => String(value || '').toLowerCase();

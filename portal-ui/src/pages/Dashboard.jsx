@@ -66,7 +66,7 @@ export default function Dashboard({ data, user, onSelect }) {
       <div className="dash-layout">
         <aside className="dash-side">
           <section className="panel profile-card">
-            <span className="avatar" aria-hidden="true">{initials(user.name || user.email)}</span>
+            <span className="profile-avatar" aria-hidden="true">{initials(user.name || user.email)}</span>
             <h3>{user.name || user.email}</h3>
             <span className="role-tag">{ROLE_LABELS[user.role] || user.role}</span>
             <p className="profile-line"><MapPin size={14} aria-hidden="true" />{user.site || 'All sites'}</p>

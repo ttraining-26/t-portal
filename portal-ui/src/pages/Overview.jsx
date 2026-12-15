@@ -33,7 +33,7 @@ export default function Overview({ user, routes, query, onNavigate }) {
     <>
       <section className="welcome-banner">
         <div>
-          <span className="hero-eyebrow">TRAINING TEAM WORKSPACE</span>
+          <span className="hero-eyebrow">Training team workspace</span>
           <h1>Welcome back, {firstName}</h1>
           <p>Your training workspace is ready. Here is a quick look at your activity.</p>
         </div>
@@ -44,7 +44,7 @@ export default function Overview({ user, routes, query, onNavigate }) {
       <section className="widget-grid" aria-label="Workspace overview">
         {has('evaluation') && visible('trainer observation evaluation activity') && (
           <article className="widget">
-            <div className="widget-head"><div><span className="eyebrow-dark">TRAINER OBSERVATION</span><h3>Evaluation activity</h3></div><span className="widget-icon"><ClipboardCheck size={19} /></span></div>
+            <div className="widget-head"><div><span className="eyebrow-dark">Trainer observation</span><h3>Evaluation activity</h3></div><span className="widget-icon"><ClipboardCheck size={19} /></span></div>
             <div className="widget-stats"><div><strong>{total}</strong><span>Evaluations in your view</span></div><span className="score-chip">{avg === null ? 'No scored evaluations yet' : `${avg}% average score`}</span></div>
             <div className="widget-foot"><span>{latest ? `Latest: ${dateLabel(latest.timestamp || latest.createdAt)}` : 'Your recent evaluations will appear here'}</span>
               <button className="text-button" onClick={() => onNavigate('evaluation')}>Start evaluation <ArrowRight size={14} /></button></div>
@@ -52,7 +52,7 @@ export default function Overview({ user, routes, query, onNavigate }) {
         )}
         {(has('team-changes') || has('roster-review')) && visible('team changes roster review') && (
           <article className="widget">
-            <div className="widget-head"><div><span className="eyebrow-dark">TEAM WORKSPACE</span><h3>Team changes</h3></div><span className="widget-icon"><UsersRound size={19} /></span></div>
+            <div className="widget-head"><div><span className="eyebrow-dark">Team workspace</span><h3>Team changes</h3></div><span className="widget-icon"><UsersRound size={19} /></span></div>
             <p className="widget-copy">Manage team updates and review requests available to your role.</p>
             <div className="shortcut-list">
               {has('team-changes') && <button className="shortcut" onClick={() => onNavigate('team-changes')}><span><strong>Team requests</strong><small>Submit or follow up on a change</small></span><ArrowRight size={15} /></button>}
@@ -62,7 +62,7 @@ export default function Overview({ user, routes, query, onNavigate }) {
         )}
         {has('reports') && visible('reports training activity') && (
           <article className="widget clickable" onClick={() => onNavigate('reports')}>
-            <div className="widget-head"><div><span className="eyebrow-dark">REPORTS</span><h3>Training activity</h3></div><span className="widget-icon"><BarChart3 size={19} /></span></div>
+            <div className="widget-head"><div><span className="eyebrow-dark">Reports</span><h3>Training activity</h3></div><span className="widget-icon"><BarChart3 size={19} /></span></div>
             <p className="widget-copy">Evaluations submitted over the last five weeks.</p>
             <BarChart weeks={weeklyCounts(rows)} />
             <div className="widget-foot"><span>{rows.length} recent records in your view</span><ArrowRight size={15} /></div>
@@ -74,12 +74,12 @@ export default function Overview({ user, routes, query, onNavigate }) {
         <div className="lower-grid">
           <button className="lower-card" onClick={() => onNavigate('demoRequests')}>
             <span className="widget-icon"><CalendarDays size={19} /></span>
-            <span className="lower-copy"><span className="eyebrow-dark">SCHEDULE</span><strong>Demo requests</strong><small>Open requests and manage trainer demo scheduling.</small></span>
+            <span className="lower-copy"><span className="eyebrow-dark">Schedule</span><strong>Demo requests</strong><small>Open requests and manage trainer demo scheduling.</small></span>
             <ArrowRight size={16} />
           </button>
           <button className="lower-card" onClick={() => onNavigate('reports')}>
             <span className="ring" style={{ '--pct': `${completion}%` }}><strong>{demos ? `${completion}%` : '—'}</strong></span>
-            <span className="lower-copy"><span className="eyebrow-dark">COMPLETION</span><strong>Demo outcomes</strong><small>{demos ? `${resolved} of ${totalDemos} requests have a result` : 'Loading demo results'}</small></span>
+            <span className="lower-copy"><span className="eyebrow-dark">Completion</span><strong>Demo outcomes</strong><small>{demos ? `${resolved} of ${totalDemos} requests have a result` : 'Loading demo results'}</small></span>
             <ArrowRight size={16} />
           </button>
         </div>

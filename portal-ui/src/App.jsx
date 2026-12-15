@@ -35,7 +35,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const [detail, setDetail] = useState(null);
   const [dark, setDark] = useState(localStorage.getItem('tp_dark_mode') === '1');
-  const [collapsed, setCollapsed] = useState(localStorage.getItem('tp_sidebar_collapsed') === '1');
+  const [collapsed, setCollapsed] = useState(() => { const saved = localStorage.getItem('tp_sidebar_collapsed_v2'); return saved === null ? window.innerWidth < 1400 : saved === '1'; });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [workflowQuery, setWorkflowQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -54,7 +54,7 @@ function App() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     localStorage.setItem('tp_dark_mode', dark ? '1' : '0');
   }, [dark]);
-  useEffect(() => { localStorage.setItem('tp_sidebar_collapsed', collapsed ? '1' : '0'); }, [collapsed]);
+  useEffect(() => { localStorage.setItem('tp_sidebar_collapsed_v2', collapsed ? '1' : '0'); }, [collapsed]);
 
   useEffect(() => {
     if (resetToken) {
