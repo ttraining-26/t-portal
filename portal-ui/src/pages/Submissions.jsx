@@ -33,7 +33,7 @@ function DemoStats() {
   useEffect(() => { api('/stats/demo').then(setStats).catch(() => setStats(null)); }, []);
   if (!stats) return null;
   const cards = [['Candidates', stats.total], ['Accepted', stats.accepted], ['Re-demo', stats.redemo], ['Rejected', stats.rejected], ['Pending', stats.pending]];
-  return <div className="stat-grid">{cards.map(([label, value]) => <article className="stat-card" key={label}><span className="stat-label">{label.toUpperCase()}</span><strong>{value}</strong></article>)}</div>;
+  return <div className="stat-grid five">{cards.map(([label, value]) => <article className="stat-card tile" key={label}><span className="stat-label">{label}</span><strong>{value}</strong></article>)}</div>;
 }
 
 export function HubRecords({ form, user, portalPermissions }) {
@@ -53,6 +53,7 @@ export function HubRecords({ form, user, portalPermissions }) {
   const maySchedule = collection === 'demoRequests' && canDo(portalPermissions, user, 'scheduleDemos');
   const mayResend = Boolean(form.postSubmit?.email) && canDo(portalPermissions, user, 'resendEmail');
   const statuses = statusesFor(collection, form);
+  const demoView = collection === 'demoRequests';
   useEffect(() => { setPage(1); setSearch(''); setNote(null); }, [collection]);
   useEffect(() => {
     let live = true;
@@ -77,11 +78,19 @@ export function HubRecords({ form, user, portalPermissions }) {
       {note && <div className={`notice ${note.ok ? '' : 'error'}`} role="status">{note.text}</div>}
       {!rows.length ? <div className="empty-state"><FileText size={25} /><strong>No records yet</strong><span>Submissions of this form appear here.</span></div> : (
         <div className="table-scroll"><table>
-          <thead><tr><th>Date</th><th>Record</th><th>Site</th><th>Submitted by</th><th>Status</th><th /></tr></thead>
+          <thead>{demoView
+            ? <tr><th>Date</th><th>Submitted by</th><th>Site</th><th>Candidate</th><th>Demo LOB</th><th>Requested</th><th>Result</th><th className="num">Score</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr>
+            : <tr><th>Date</th><th>Record</th><th>Site</th><th>Submitted by</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr>}</thead>
           <tbody>{rows.map((row) => (
             <tr key={row.id} className="clickable-row" onClick={() => setOpen(row)}>
-              <td>{dateLabel(row.createdAt)}</td><td><strong>{title(row)}</strong></td><td>{row.site || '—'}<small>{row.lob || ''}</small></td>
-              <td>{row.submittedBy || row.createdBy || '—'}</td><td onClick={(event) => event.stopPropagation()}>{mayEdit
+              <td>{dateLabel(row.createdAt)}</td>
+              {demoView ? <>
+                <td>{row.submittedBy || row.createdBy || '—'}</td><td>{row.site || '—'}</td><td><strong>{row.candidateEmail || '—'}</strong></td>
+                <td>{row.demoLob || '—'}</td><td>{row.requestedDate ? dateLabel(row.requestedDate) : '—'}</td>
+                <td>{row.demoResult ? <span className={`result-tag ${String(row.demoResult).toLowerCase().replace(/[^a-z]/g, '')}`}>{row.demoResult}</span> : '—'}</td>
+                <td className="num">{row.demoScore || row.scorePct ? `${Math.round(Number(row.demoScore || row.scorePct) * 10) / 10}%` : '—'}</td>
+              </> : <><td><strong>{title(row)}</strong></td><td>{row.site || '—'}<small>{row.lob || ''}</small></td><td>{row.submittedBy || row.createdBy || '—'}</td></>}
+              <td onClick={(event) => event.stopPropagation()}>{mayEdit
                 ? <Select size="sm" className="status-select" aria-label="Status" value={row.status || statuses[0]} onChange={(event) => changeStatus(row, event.target.value)}>{[...new Set([row.status, ...statuses].filter(Boolean))].map((item) => <option key={item}>{item}</option>)}</Select>
                 : <span className="status-tag">{row.status || 'Submitted'}</span>}{row.scheduledDate && <small>{row.scheduledDate} {row.scheduledTime}</small>}</td>
               <td className="row-menu" onClick={(event) => event.stopPropagation()}>

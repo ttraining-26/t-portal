@@ -5,6 +5,7 @@ import { PageHeader, Tabs } from '../components/common.jsx';
 import { CalibrationTab, ProgressTab } from './ReportsExtra.jsx';
 import { HubRecords, SubmissionTable, SubmissionsPage } from './Submissions.jsx';
 import { canSee, reportTabVisible } from '../nav.js';
+import Dashboard from './Dashboard.jsx';
 
 const canSeeForm = (user, access, form) => canSee(user, access, form.id);
 
@@ -70,34 +71,6 @@ export function useSubmissions(pages = 3) {
   return { ...state, reload: load };
 }
 
-function Dashboard({ data }) {
-  const { rows, total } = data;
-  const avg = average(rows);
-  const byType = useMemo(() => {
-    const map = new Map();
-    rows.forEach((row) => map.set(row.assessmentType || 'Other', (map.get(row.assessmentType || 'Other') || 0) + 1));
-    return [...map.entries()].sort((a, b) => b[1] - a[1]);
-  }, [rows]);
-  const max = Math.max(1, ...byType.map(([, count]) => count));
-  return (
-    <>
-      <div className="stat-grid">
-        <article className="stat-card"><span className="stat-icon orange-bg"><ClipboardCheck size={19} /></span><span className="stat-label">SUBMISSIONS</span><strong>{total}</strong><small>Visible to your role</small></article>
-        <article className="stat-card"><span className="stat-icon purple-bg"><BarChart3 size={19} /></span><span className="stat-label">AVG. SCORE</span><strong>{avg === null ? '—' : `${avg}%`}</strong><small>Across the latest {rows.length} records</small></article>
-        <article className="stat-card"><span className="stat-icon brown-bg"><Users size={19} /></span><span className="stat-label">TRAINERS EVALUATED</span><strong>{new Set(rows.map((row) => row.trainerEmail).filter(Boolean)).size}</strong><small>Distinct in the latest records</small></article>
-      </div>
-      <div className="two-col">
-        <section className="panel"><div className="panel-heading"><div><h3>Weekly activity</h3><p>Evaluations over the last five weeks.</p></div></div><BarChart weeks={weeklyCounts(rows)} /></section>
-        <section className="panel"><div className="panel-heading"><div><h3>By assessment type</h3><p>Share of the latest records.</p></div></div>
-          {byType.length ? <ul className="hbars">{byType.map(([name, count]) => <li key={name}><span>{name}</span><span className="hbar"><span style={{ width: `${(count / max) * 100}%` }} /></span><strong>{count}</strong></li>)}</ul>
-            : <div className="empty-state">No data yet.</div>}
-        </section>
-      </div>
-      <section className="panel section-gap-top"><div className="panel-heading"><div><h3>Recent evaluations</h3><p>Latest submissions you are permitted to view.</p></div></div><SubmissionTable rows={rows.slice(0, 8)} /></section>
-    </>
-  );
-}
-
 function SiteAnalysis({ rows }) {
   const sites = useMemo(() => {
     const map = new Map();
@@ -138,7 +111,7 @@ export default function Reports({ onSelect, initialTab = 'dash', user, access, s
         action={<button className="button secondary" onClick={data.reload}><RefreshCw size={15} /> Refresh</button>} />
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
       {data.error && <div className="notice error">{data.error}</div>}
-      {tab === 'dash' && <Dashboard data={data} />}
+      {tab === 'dash' && <Dashboard data={data} user={user} onSelect={onSelect} />}
       {tab === 'sub' && <>
         {hubForms.length > 0 && <div className="chip-row source-switch" role="tablist" aria-label="Submission type">
           {[{ id: 'tof', label: 'Evaluations' }, ...hubForms].map((item) => <button key={item.id} type="button" role="tab" aria-selected={source === item.id} className={`chip ${source === item.id ? 'active' : ''}`} onClick={() => setSource(item.id)}>{item.label || item.id}</button>)}
