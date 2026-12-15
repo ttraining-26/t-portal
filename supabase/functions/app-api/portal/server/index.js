@@ -1097,6 +1097,12 @@ async function readFetchBody(request, limit) {
   return Buffer.concat(chunks, length);
 }
 
+function defineRequestProperties(req, properties) {
+  for (const [name, value] of Object.entries(properties)) {
+    Object.defineProperty(req, name, { configurable: true, enumerable: true, writable: true, value });
+  }
+}
+
 function fetchResponse(headers, status, chunks) {
   const body = status === 204 || status === 304 ? null : Buffer.concat(chunks);
   return new Response(body, { status, headers });
@@ -1182,23 +1188,30 @@ export async function handlePortalRequest(request, routePath) {
   requestHeaders.host ||= requestUrl.host;
   const req = Readable.from(body.length ? [body] : []);
   Object.setPrototypeOf(req, app.request);
-  req.app = app;
-  req.method = request.method;
-  req.url = `${pathOnly}${requestUrl.search}`;
-  req.originalUrl = req.url;
-  req.baseUrl = '';
-  req.headers = requestHeaders;
-  req.socket = {
+  const socket = {
     remoteAddress: '127.0.0.1',
     encrypted: requestUrl.protocol === 'https:',
   };
-  req.connection = req.socket;
-  req.complete = true;
-  req.aborted = false;
-  req.cookies = parseCookies(request.headers.get('cookie') || '');
-  req.signedCookies = {};
-  req.query = Object.fromEntries(requestUrl.searchParams.entries());
-  req.body = {};
+  const url = `${pathOnly}${requestUrl.search}`;
+  defineRequestProperties(req, {
+    app,
+    method: request.method,
+    url,
+    originalUrl: url,
+    baseUrl: '',
+    headers: requestHeaders,
+    socket,
+    connection: socket,
+    complete: true,
+    aborted: false,
+    cookies: parseCookies(request.headers.get('cookie') || ''),
+    signedCookies: {},
+    query: Object.fromEntries(requestUrl.searchParams.entries()),
+    params: {},
+    route: undefined,
+    res: undefined,
+    body: {},
+  });
   if (body.length && /^(application\/json|application\/[^;]+\+json)(?:\s*;|$)/i.test(request.headers.get('content-type') || '')) {
     try {
       req.body = JSON.parse(body.toString('utf8'));
