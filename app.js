@@ -1068,7 +1068,8 @@ function renderRoomsTable() {
   body.replaceChildren();
   for (const room of STATE.rooms) {
     const count = STATE.trainees.filter(trainee => trainee.room_code === room.room_code).length;
-    const invite = new URL(window.location.href);
+    // The simulator now lives under /classic/; invite links point at the single root URL, which forwards ?room= here.
+    const invite = /\/classic\/$/.test(window.location.pathname) ? new URL("../", window.location.href) : new URL(window.location.href);
     invite.search = "";
     invite.hash = "";
     invite.searchParams.set("room", room.room_code);

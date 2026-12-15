@@ -199,3 +199,16 @@ deno check supabase/functions/app-api/index.ts   # if Deno is installed
    and that interview rooms never appear in training bootstrap results. Then try single/bulk staff creation, a room invite,
    configured daily rules, a timed-out turn followed by successful later turns, deletion/history retention, Arabic typing,
    and restricted-account behavior.
+
+## One URL, one login (staged migration)
+
+- `https://ttraining-26.github.io/t-typing/` is the Training Portal. `/portal/` only redirects to the root (query string and
+  reset links are kept). The previous chat simulator is published at `/classic/` until its pages are inside the portal; invite links
+  `/?room=CODE` are forwarded there so trainees can still join.
+- Staff sign in **once**, with their portal account (`public.users`). The simulator API (`app-api`) accepts the portal session
+  (`Authorization: Bearer <portal token>`) on every request, so a portal sign-out or password change ends simulator access too.
+- Portal role to simulator access: `admin` = main admin, `supervisor` = Co-admin, `site_supervisor` = Site Manager (own site),
+  `training_lead`, `sr_trainer`, `trainer` = Trainer (own rooms). Other portal roles have no simulator access.
+- Trainees have no portal account. They join with a room code and national ID (unchanged).
+- Run `supabase-10-unified-identity.sql` before deploying this version (rooms are owned by portal e-mail instead of staff id).
+- Legacy staff management (`save-staff`, passwords, resets) is refused for portal sessions: use the portal's Settings.

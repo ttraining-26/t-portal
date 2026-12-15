@@ -13,6 +13,8 @@ import { SubmissionDetail } from './pages/Submissions.jsx';
 import { RosterReview, TeamChanges, TrainerRoster } from './pages/Roster.jsx';
 import { FormsHub } from './pages/FormsHub.jsx';
 import TypingTest from './pages/TypingTest.jsx';
+import SimRooms from './pages/SimRooms.jsx';
+import SimScores from './pages/SimScores.jsx';
 import Settings from './pages/Settings.jsx';
 import { ViewAsBanner, ViewAsButton } from './components/ViewAs.jsx';
 import { takeResetToken } from './lib/resetToken.js';
@@ -122,6 +124,8 @@ function App() {
       case 'roster-review': return <RosterReview user={user} notice={setNotice} />;
       case 'hub': return <FormsHub structure={structure} user={user} notice={setNotice} />;
       case 'typing': return <TypingTest user={user} />;
+      case 'sim-rooms': return <SimRooms notice={setNotice} />;
+      case 'sim-scores': return <SimScores />;
       case 'users': return <Settings user={user} structure={structure} defaults={defaults} notice={setNotice} onSaved={() => bootstrap().catch(() => {})} />;
       case 'dashboard': return <Overview user={user} routes={routes} query={workflowQuery} onNavigate={navigate} />;
       default: return current?.formId

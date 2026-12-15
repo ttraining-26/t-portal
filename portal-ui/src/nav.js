@@ -1,6 +1,6 @@
 import {
   Activity, BarChart3, CalendarDays, ClipboardCheck, FilePlus2, Keyboard, LayoutGrid, LayoutDashboard,
-  Shield, UserCog, Users, UsersRound,
+  Shield, Trophy, UserCog, Users, UsersRound, DoorOpen,
 } from 'lucide-react';
 import { titleCase } from './api.js';
 
@@ -11,8 +11,12 @@ export const BUILTIN_FORM_IDS = ['tof', 'demoRequest', 'material', 'activities']
 export const NAV_GROUPS = [
   { id: 'workspace', label: 'WORKSPACE' },
   { id: 'forms', label: 'FORMS' },
+  { id: 'simulator', label: 'TYPING SIMULATOR' },
   { id: 'tools', label: 'TOOLS' },
 ];
+
+/** Portal roles that can use the typing simulator pages (mirrors PORTAL_TO_SIMULATOR_ROLE in the Edge Function). */
+export const SIMULATOR_ROLES = ['admin', 'supervisor', 'site_supervisor', 'training_lead', 'sr_trainer', 'trainer'];
 
 // `show` decides visibility from (user, structure); `nav:false` keeps a route searchable but off the sidebar.
 const hasForm = (structure, id) => (structure.forms || []).some((form) => form.id === id);
@@ -48,7 +52,11 @@ export const ROUTES = [
     show: (user, structure, access) => HUB_ROLES.includes(user.role) && hasForm(structure, 'activities') && canSee(user, access, 'activities') },
   { id: 'reports', label: 'Reports', icon: BarChart3, group: 'tools', desc: 'Dashboard, submissions and site analysis', show: (user, structure, access) => canSee(user, access, 'reports') && ['dash', 'sub', 'siteAnalysis'].some((key) => canSee(user, access, key)) },
   { id: 'submissions', label: 'Submissions', icon: BarChart3, group: 'tools', desc: 'Role-scoped observation records', nav: false, show: (user, structure, access) => canSee(user, access, 'sub') },
-  { id: 'typing', label: 'Typing practice', icon: Keyboard, group: 'tools', desc: 'Practice timed Arabic and English customer conversations', badge: 'Practice',
+  { id: 'sim-rooms', label: 'Batch rooms', icon: DoorOpen, group: 'simulator', desc: 'Create rooms and share trainee invite links', badge: 'Rooms',
+    show: (user, structure, access) => SIMULATOR_ROLES.includes(user.role) && canSee(user, access, 'typing') },
+  { id: 'sim-scores', label: 'Scores and live feed', icon: Trophy, group: 'simulator', desc: 'Daily typing scores and the live chats feed', badge: 'Results',
+    show: (user, structure, access) => SIMULATOR_ROLES.includes(user.role) && canSee(user, access, 'typing') },
+  { id: 'typing', label: 'Typing practice', icon: Keyboard, group: 'simulator', desc: 'Practice timed Arabic and English customer conversations', badge: 'Practice',
     show: (user, structure, access) => canSee(user, access, 'typing') },
   { id: 'roster', label: 'Trainer roster', icon: Users, group: 'tools', desc: 'Trainers in your site or team', show: () => true },
   { id: 'hub', label: 'Forms hub', icon: LayoutGrid, group: 'tools', desc: 'All forms and custom workflows', show: (user) => HUB_ROLES.includes(user.role) },

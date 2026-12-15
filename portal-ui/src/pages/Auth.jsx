@@ -9,6 +9,10 @@ export function AuthScreen({ onLogin, onNotice }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [forgot, setForgot] = useState(false);
+  const [roomCode, setRoomCode] = useState('');
+  const roomValid = /^RM-[A-Z0-9]{4,12}$/.test(roomCode.trim().toUpperCase());
+  // Trainees have no portal account: they join a batch room with its code and their national ID.
+  const joinRoom = () => { if (roomValid) window.location.assign(`classic/?room=${encodeURIComponent(roomCode.trim().toUpperCase())}`); };
 
   async function submit(event) {
     event.preventDefault();
@@ -49,6 +53,16 @@ export function AuthScreen({ onLogin, onNotice }) {
         <button className="text-button centered" type="button" onClick={() => { setForgot(!forgot); setError(''); }}>
           {forgot ? 'Back to sign in' : 'Forgot password?'}
         </button>
+        {!forgot && <div className="trainee-join">
+          <span className="eyebrow red">TRAINEE?</span>
+          <p className="muted">Join your batch room with the code from your trainer.</p>
+          <div className="trainee-join-row field">
+            <input aria-label="Batch room code" placeholder="RM-ABC123" value={roomCode} maxLength={16} autoComplete="off"
+              onChange={(event) => setRoomCode(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); joinRoom(); } }} />
+            <button className="button quiet" type="button" disabled={!roomValid} onClick={joinRoom}>Join room</button>
+          </div>
+        </div>}
       </form>
     </main>
   );

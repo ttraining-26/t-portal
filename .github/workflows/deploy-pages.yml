@@ -37,9 +37,13 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Stage site
         run: |
-          mkdir -p _site/portal
-          cp app.js config.js i18n.js index.html scenarios.js styles.css textutil.js _site/
-          cp -R portal/. _site/portal/
+          # One entry URL: the portal build is the site root.
+          mkdir -p _site/portal _site/classic
+          cp -R dist-portal/. _site/
+          # /portal/ only redirects to the root so old bookmarks and reset links keep working.
+          cp portal/index.html _site/portal/index.html
+          # The chat simulator stays at /classic/ (trainee join flow) until its pages are inside the portal.
+          cp app.js config.js i18n.js index.html scenarios.js styles.css textutil.js _site/classic/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

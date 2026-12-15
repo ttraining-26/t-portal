@@ -9,7 +9,7 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   build: {
-    outDir: path.resolve(root, '../portal'),
+    outDir: path.resolve(root, '../dist-portal'),
     emptyOutDir: true,
   },
   server: {

@@ -13,6 +13,7 @@ import {
 } from "./auth.ts";
 import type { Actor, Credentials } from "./auth.ts";
 import { configureRuntimeEnv } from "./portal/server/runtime.js";
+import { LEGACY_STAFF_ADMIN_ACTIONS, bridgeStaff, isPortalStaff } from "./bridge.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const googleClientId = Deno.env.get("GOOGLE_CLIENT_ID") || "";
@@ -274,6 +275,7 @@ async function saveCredentials(db: SupabaseClient, staffId: string, creds: Crede
 // It still must be an Active role=admin row, so demoting or deactivating it removes the privilege.
 const MAIN_ADMIN_STAFF_ID = "STF_01";
 function isDesignatedMainAdmin(staff: any): boolean {
+  if (isPortalStaff(staff)) return staff?.portal_role === "admin" && staff?.active !== false;
   return staff?.staff_id === MAIN_ADMIN_STAFF_ID && staff?.role === "admin" && staff?.active !== false;
 }
 
@@ -687,9 +689,11 @@ async function loadState(db: SupabaseClient, claims: Record<string, unknown>) {
     };
   }
 
-  const staff = claims.system_admin === true
+  const staff: any = claims.system_admin === true
     ? { staff_id: "system-admin", user_number: null, name: "System Admin", role: "admin", department: "ALL", active: true, access_restricted: false }
-    : await staffById(db, String(claims.staff_id));
+    : claims.portal === true
+      ? portalStaffFromClaims(claims)
+      : await staffById(db, String(claims.staff_id));
   const isPrimaryAdmin = claims.system_admin === true || isDesignatedMainAdmin(staff);
   const staffUser = {
     staff_id: staff.staff_id, name: staff.name, role: staff.role,
@@ -712,7 +716,9 @@ async function loadState(db: SupabaseClient, claims: Record<string, unknown>) {
   const [rooms, bank, staffList] = await Promise.all([
     checked<any[]>(roomQuery),
     customScenarios(db, staff.role === "trainer" ? staff.department : undefined),
-    canManageAll
+    canManageAll && isPortalStaff(staff)
+      ? portalTrainerList(db, staff, isPrimaryAdmin)
+      : canManageAll
       ? (() => {
         let query = db.from("staff")
           .select("staff_id,user_number,name,role,department,site,scope,title,login_mode,login_email,status,active,access_restricted,created_at")
@@ -981,7 +987,54 @@ async function handleResetPassword(db: SupabaseClient, body: Record<string, unkn
   return { ok: true, message: "Password updated. Sign in with your new password." };
 }
 
+/** One login: a Training Portal session (Authorization: Bearer or its cookie) is accepted instead of a simulator staff login. */
+async function portalSessionFromRequest(request: Request) {
+  const bearer = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") || "");
+  const cookie = /(?:^|;\s*)training_portal_session=([^;]+)/.exec(request.headers.get("cookie") || "");
+  let token = bearer?.[1] || "";
+  if (!token && cookie) { try { token = decodeURIComponent(cookie[1]); } catch { token = cookie[1]; } }
+  if (!token) return null;
+  const { getSessionUser } = await import("./portal/server/auth.js");
+  const portalUser = await getSessionUser(token);
+  if (!portalUser || portalUser.mustChangePassword) return null;
+  const staff = bridgeStaff({
+    email: String(portalUser.email || ""), name: portalUser.name, role: String(portalUser.role || ""),
+    site: portalUser.allSites ? "All" : portalUser.site, scope: portalUser.scope, status: "Active"
+  }, DEPARTMENTS[0]);
+  if (!staff) fail(403, "Your portal role does not have access to the typing simulator.");
+  const claims = {
+    type: "staff", portal: true, staff_id: staff.staff_id,
+    portal_user: { email: staff.login_email, name: staff.name, role: staff.portal_role, site: portalUser.allSites ? "All" : (portalUser.site || ""), scope: portalUser.scope || "" }
+  };
+  return { claims: claims as Record<string, unknown>, user: staff };
+}
+
+function portalStaffFromClaims(claims: Record<string, unknown>) {
+  const identity = claims.portal_user as any;
+  const staff = identity ? bridgeStaff(identity, DEPARTMENTS[0]) : null;
+  if (!staff) fail(401, "Session expired. Please sign in again.");
+  return staff;
+}
+
+async function portalTrainerList(db: SupabaseClient, viewer: any, isPrimaryAdmin: boolean) {
+  const rows = await checked<any[]>(db.from("users").select("id,email,name,role,site,scope,status,data").order("name"));
+  const list: any[] = [];
+  for (const row of rows) {
+    const mapped = bridgeStaff({ email: row.email, name: row.name, role: row.role, site: row.site, scope: row.scope, status: row.status }, DEPARTMENTS[0]);
+    if (!mapped || !mapped.active || mapped.role !== "trainer") continue;
+    if (!isPrimaryAdmin && viewer.role === "site_manager" && String(mapped.site).toLowerCase() !== String(viewer.site).toLowerCase()) continue;
+    list.push({ staff_id: mapped.staff_id, user_number: null, name: mapped.name, role: "trainer", department: mapped.department,
+      site: mapped.site, scope: mapped.scope, title: row.data?.assessorTitle || "", login_mode: "password", login_email: mapped.login_email,
+      status: "Active", active: true, access_restricted: false, created_at: null });
+  }
+  return list;
+}
+
 async function authorize(db: SupabaseClient, request: Request) {
+  if (!request.headers.get("x-app-session")) {
+    const portal = await portalSessionFromRequest(request);
+    if (portal) return portal;
+  }
   const claims = await readSession(request);
   if (claims.type === "trainee") return { claims, user: await traineeById(db, String(claims.trainee_id)) };
   if (claims.system_admin === true) {
@@ -1045,6 +1098,9 @@ async function handleAction(request: Request, body: Record<string, unknown>) {
   const isSystemAdmin = claims.system_admin === true || isDesignatedMainAdmin(user);
   // A first-login session may only set a new password.
   if (!actionAllowedForSession(claims, action)) fail(403, "Set a new password before continuing.");
+  if (isPortalStaff(user) && LEGACY_STAFF_ADMIN_ACTIONS.has(action)) {
+    fail(403, "Manage users and passwords in the portal's Settings.");
+  }
   if (action === "change-password") return await handleChangePassword(adminDb, claims, user, body);
   if (claims.type === "staff" && user.access_restricted && action !== "bootstrap") {
     fail(403, "Your staff account is restricted to read-only access. Contact the main admin.");
@@ -1083,14 +1139,26 @@ async function handleAction(request: Request, body: Record<string, unknown>) {
     const timerSeconds = Number(body.timer_seconds ?? 120);
     if (![60, 120, 180, 300].includes(timerSeconds)) fail(400, "Room timer must be 1, 2, 3, or 5 minutes per turn.");
     const interviewRoom = action === "create-room" && roomType === "interview";
-    const department = canManageAll || interviewRoom
+    const department = canManageAll || interviewRoom || isPortalStaff(user)
       ? text(body.department || "Customer Care", "Department", 32) : user.department;
     if (!DEPARTMENTS.includes(department)) fail(400, "Invalid department.");
     let trainerId = user.staff_id;
     let trainerName = user.name;
     if (!interviewRoom && canManageAll && body.trainer_id) {
-      const trainer = await checked<any>(adminDb.from("staff")
-        .select("staff_id,name,role,active,access_restricted").eq("staff_id", body.trainer_id).maybeSingle());
+      const wanted = String(body.trainer_id);
+      let trainer: any;
+      if (wanted.includes("@")) {
+        // Portal users are identified by e-mail; only active trainer-level portal roles can own a room.
+        const row = await checked<any>(adminDb.from("users").select("email,name,role,site,scope,status")
+          .eq("email", wanted.trim().toLowerCase()).maybeSingle());
+        const mapped = row ? bridgeStaff({ email: row.email, name: row.name, role: row.role, site: row.site, scope: row.scope, status: row.status }, DEPARTMENTS[0]) : null;
+        trainer = mapped && { staff_id: mapped.staff_id, name: mapped.name, role: mapped.role, active: mapped.active, access_restricted: false };
+        if (trainer && user.role === "site_manager" && !isSystemAdmin &&
+            String(mapped!.site).toLowerCase() !== String(user.site || "").toLowerCase()) trainer = null;
+      } else {
+        trainer = await checked<any>(adminDb.from("staff")
+          .select("staff_id,name,role,active,access_restricted").eq("staff_id", wanted).maybeSingle());
+      }
       if (!trainer || !trainer.active || trainer.access_restricted || trainer.role !== "trainer") {
         fail(400, "Choose an active, unrestricted trainer.");
       }
