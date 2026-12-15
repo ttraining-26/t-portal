@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Copy, Plus, Save, Trash2 } from 'lucide-react';
 import { api, titleCase } from '../../api.js';
 import { Tabs } from '../../components/common.jsx';
 import Select from '../../components/Select.jsx';
+import { confirmDialog } from '../../components/Confirm.jsx';
 
 const TYPES = ['rating', 'yesno', 'select', 'multiselect', 'text', 'textarea', 'email', 'number', 'date', 'time', 'url'];
 const MODULES = [
@@ -69,7 +70,7 @@ function FieldList({ fields, setFields }) {
       {fields.map((field, i) => (
         <FieldRow key={field.id} field={field} index={i} count={fields.length} onChange={(f) => update(i, f)} onMove={(d) => move(i, d)}
           onDup={() => setFields([...fields.slice(0, i + 1), { ...field, id: uniqueId(`${field.id}Copy`), label: `${field.label} (copy)` }, ...fields.slice(i + 1)])}
-          onDelete={() => { if (window.confirm(`Delete "${field.label}"? Existing submissions keep their saved answers.`)) setFields(fields.filter((_, idx) => idx !== i)); }} />
+          onDelete={async () => { if (await confirmDialog('Existing submissions keep their saved answers.', { title: `Delete "${field.label}"?`, confirmLabel: 'Delete question', danger: true })) setFields(fields.filter((_, idx) => idx !== i)); }} />
       ))}
       <button type="button" className="button secondary" onClick={() => setFields([...fields, { id: uniqueId('newField'), label: 'New question', type: 'text', required: false }])}><Plus size={15} /> Add question</button>
     </>
@@ -133,7 +134,7 @@ export function SuperAdminSection({ notice, readOnly, onSaved }) {
           {activeForm && <>
             <label className="field"><span className="field-label">Form name</span><input value={activeForm.label} onChange={(e) => updateForm(activeForm.id, { label: e.target.value })} /></label>
             <FieldList fields={formFields(activeForm)} setFields={(fields) => updateForm(activeForm.id, { fields })} />
-            <button type="button" className="button ghost danger section-gap-top" onClick={() => { if (window.confirm('Remove this form? Saved submissions stay in the database.')) { patch({ forms: structure.forms.filter((f) => f.id !== activeForm.id) }); setFormId(''); } }}><Trash2 size={14} /> Remove form</button></>}
+            <button type="button" className="button ghost danger section-gap-top" onClick={async () => { if (await confirmDialog('Saved submissions stay in the database.', { title: 'Remove this form?', confirmLabel: 'Remove form', danger: true })) { patch({ forms: structure.forms.filter((f) => f.id !== activeForm.id) }); setFormId(''); } }}><Trash2 size={14} /> Remove form</button></>}
         </section>}
       </fieldset>
     </>

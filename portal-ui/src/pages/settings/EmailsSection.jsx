@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { RotateCcw, Save } from 'lucide-react';
 import { api } from '../../api.js';
+import { confirmDialog } from '../../components/Confirm.jsx';
 
 export function EmailsSection({ notice, readOnly }) {
   const [templates, setTemplates] = useState(null);
@@ -46,7 +47,7 @@ export function EmailsSection({ notice, readOnly }) {
     catch (reason) { setError(reason.message); } finally { setBusy(false); }
   }
   async function reset() {
-    if (!window.confirm('Reset this email to its default wording?')) return;
+    if (!(await confirmDialog('The saved wording will be replaced by the default text.', { title: 'Reset this email?', confirmLabel: 'Reset email', danger: true }))) return;
     setBusy(true); setError('');
     try { await api(`/settings/email-templates/${key}/reset`, { method: 'POST' }); notice('Template reset to default.'); await load(key); }
     catch (reason) { setError(reason.message); } finally { setBusy(false); }

@@ -1057,3 +1057,19 @@ table.roomy td, table.roomy th { padding: 10px 12px; }
 .widget:nth-child(2) .widget-icon { --tone-bg: oklch(0.94 0.04 320); --tone-fg: oklch(0.45 0.15 320); }
 .widget:nth-child(3) .widget-icon { --tone-bg: oklch(0.93 0.025 40); --tone-fg: oklch(0.38 0.06 30); }
 .bar-fill { background: linear-gradient(180deg, oklch(0.7 0.17 50), var(--brand)); }
+
+/* ==== Centered form pages and confirm dialog ==== */
+.form-page { max-width: 920px; margin-inline: auto; }
+.form-page .hub-form-single { max-width: none; }
+.hub-form { padding: 24px 28px; box-shadow: none; border-radius: 12px; }
+.confirm-backdrop { z-index: 2000; }
+.confirm-dialog { width: min(420px, calc(100vw - 32px)); display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; padding: 22px 24px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 20px 48px oklch(0.25 0.03 25 / .28); animation: pop-in .15s ease; }
+.confirm-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--brand-soft); color: var(--brand); }
+.confirm-icon.danger { background: oklch(0.95 0.04 25); color: oklch(0.5 0.17 25); }
+:root[data-theme='dark'] .confirm-icon.danger { background: oklch(0.34 0.07 25); color: oklch(0.88 0.09 25); }
+.confirm-dialog h3 { margin: 2px 0 4px; font-size: 1rem; }
+.confirm-dialog p { margin: 0; color: var(--muted); font-size: 0.875rem; line-height: 1.5; }
+.confirm-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.button.danger-solid { background: oklch(0.52 0.19 25); color: var(--ink-inverse); border-color: transparent; }
+.button.danger-solid:hover { background: oklch(0.45 0.18 25); }
+:root[data-theme='dark'] .button.danger-solid { background: oklch(0.7 0.15 25); color: oklch(0.2 0.012 40); }

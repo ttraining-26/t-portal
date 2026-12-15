@@ -4,6 +4,7 @@ import { api, dateLabel, titleCase } from '../../api.js';
 import { Field } from '../../components/Field.jsx';
 import { Modal } from '../../components/common.jsx';
 import { usersFromCsv } from '../../lib/csv.js';
+import { confirmDialog } from '../../components/Confirm.jsx';
 
 export const ROLE_LABELS = { admin: 'Admin', supervisor: 'Supervisor', site_supervisor: 'Site Supervisor', training_lead: 'Training Lead', sr_trainer: 'SR Trainer', trainer: 'Trainer' };
 const SITE_SCOPED = ['training_lead', 'site_supervisor', 'sr_trainer'];
@@ -65,7 +66,7 @@ export function UsersSection({ user, structure, defaults, notice, readOnly }) {
     } catch (reason) { setError(reason.message); } finally { setBusy(false); }
   }
   async function act(target, path, message, confirmText) {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await confirmDialog(confirmText, { confirmLabel: 'Continue', danger: true }))) return;
     try {
       const result = await api(`/users/${encodeURIComponent(target.email)}/${path}`, { method: 'POST', body: '{}' });
       if (result.initialPassword) setIssuedPassword({ email: target.email, password: result.initialPassword, warning: result.emailWarning || '' });

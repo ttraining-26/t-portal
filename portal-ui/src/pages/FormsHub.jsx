@@ -8,6 +8,7 @@ import { clearDraft, draftKey, useDraft } from '../lib/draft.js';
 import { visibleHubFields } from '../lib/hubForm.js';
 import { isAllSites, siteOptionsFor } from '../lib/sites.js';
 import { formRoles } from '../nav.js';
+import { confirmDialog } from '../components/Confirm.jsx';
 
 export function flattenFields(form) {
   if (Array.isArray(form.fields)) return form.fields;
@@ -49,14 +50,14 @@ export function FormsHub({ structure, user, notice, initialFormId = null }) {
     } catch (reason) { setError(reason.message); }
     finally { setBusy(false); }
   }
-  function reset() {
-    if (!window.confirm('Clear everything you entered in this form?')) return;
+  async function reset() {
+    if (!(await confirmDialog('Everything you entered in this form will be cleared.', { title: 'Clear this form?', confirmLabel: 'Clear form', danger: true }))) return;
     clearDraft(key);
     clear();
     setValues(onlySite ? { site: onlySite } : {});
     setError('');
   }
-  if (selected) return <>
+  if (selected) return <div className="form-page">
     <PageHeader title={selected.label || selected.name || titleCase(selected.id)} description={selected.description || 'Fill in the form and submit. Submitted records are listed under Reports → Submissions.'}
       action={!initialFormId && <button className="button secondary" onClick={() => setPicked(null)}><ArrowLeft size={15} /> All forms</button>} />
     <form className="panel hub-form hub-form-single" onSubmit={submit}>
@@ -71,7 +72,7 @@ export function FormsHub({ structure, user, notice, initialFormId = null }) {
       {error && <div className="notice error">{error}</div>}
       <button className="button primary wide" disabled={busy}>{busy ? 'Submitting…' : 'Submit'}</button>
     </form>
-  </>;
+  </div>;
   return <>
     <PageHeader eyebrow="FORMS" title="Forms hub" description="Choose a workflow available to your role." />
     <div className="form-cards">{forms.map((form) => <button key={form.id} className="workflow-card" onClick={() => { setPicked(form); setValues({}); }}>

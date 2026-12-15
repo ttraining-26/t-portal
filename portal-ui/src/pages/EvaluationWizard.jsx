@@ -9,6 +9,7 @@ import {
   TRAINING_STAGES, buildSteps, calculateScore, evaluationPath, groupQuestions, mainQuestions,
   needsCoachingEval, validateStep,
 } from '../lib/evaluation.js';
+import { confirmDialog } from '../components/Confirm.jsx';
 
 const DRAFT_PREFIX = 'tp_eval_draft:';
 const LESSON_PLANS = ['Classic', 'Gamified'];
@@ -146,8 +147,8 @@ export default function EvaluationWizard({ user, structure, defaults, onSubmitte
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function startOver() {
-    if (!window.confirm('Clear all answers and start over?')) return;
+  async function startOver() {
+    if (!(await confirmDialog('All answers in this evaluation will be cleared.', { title: 'Start over?', confirmLabel: 'Clear answers', danger: true }))) return;
     localStorage.removeItem(draftKey);
     setData(blankForm(user));
     setStepIndex(0);
