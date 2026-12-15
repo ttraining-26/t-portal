@@ -12,6 +12,7 @@ import {
   sanitizeProfileUpdate, sessionStillValid, signToken, verifyToken, STAFF_ROLES, workspaceEmailFromTokenInfo
 } from "./auth.ts";
 import type { Actor, Credentials } from "./auth.ts";
+import { configureRuntimeEnv } from "./portal/server/runtime.js";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const googleClientId = Deno.env.get("GOOGLE_CLIENT_ID") || "";
@@ -1452,16 +1453,12 @@ export async function handleAppApiRequest(request: Request): Promise<Response> {
   }
 }
 
-Deno.env.set("EDGE_FUNCTION", "1");
-if (!Deno.env.get("NODE_ENV")) Deno.env.set("NODE_ENV", "production");
-const runtimeProcess = (globalThis as typeof globalThis & {
-  process?: { env?: Record<string, string | undefined> };
-}).process;
-if (runtimeProcess?.env) {
-  Object.assign(runtimeProcess.env, Deno.env.toObject());
-  runtimeProcess.env.EDGE_FUNCTION = "1";
-  if (!runtimeProcess.env.NODE_ENV) runtimeProcess.env.NODE_ENV = "production";
-}
+const runtimeEnv = Deno.env.toObject();
+configureRuntimeEnv({
+  ...runtimeEnv,
+  EDGE_FUNCTION: "1",
+  NODE_ENV: runtimeEnv.NODE_ENV || "production"
+});
 
 const { handlePortalRequest } = await import("./portal/server/index.js");
 

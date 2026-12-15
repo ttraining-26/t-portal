@@ -1,3 +1,5 @@
+import { getRuntimeEnv } from './runtime.js';
+
 const TABLES = new Set([
   'users',
   'roster',
@@ -17,9 +19,10 @@ export class SupabaseError extends Error {
 }
 
 function config() {
-  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, '');
+  const env = getRuntimeEnv();
+  const url = env.SUPABASE_URL?.trim().replace(/\/+$/, '');
   // Supabase Edge Functions inject SUPABASE_SERVICE_ROLE_KEY themselves (secrets named SUPABASE_* cannot be set manually).
-  const serviceKey = (process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
+  const serviceKey = (env.SUPABASE_SERVICE_KEY || env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
   if (!url || !serviceKey) {
     throw new Error('SUPABASE_URL and SUPABASE_SERVICE_KEY are required for server-side portal data access.');
   }

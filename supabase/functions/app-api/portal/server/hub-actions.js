@@ -3,6 +3,7 @@
 import { cleanRecord, listRows, patchRows } from './db.js';
 import { previewHubEmail, sendHubTemplate } from './hub-email.js';
 import { buildProgress } from './reports.js';
+import { getRuntimeEnv } from './runtime.js';
 import { buildEvalSources, ccList, isEmail } from './settings.js';
 import { requireSiteAccess } from './policy.js';
 
@@ -219,10 +220,11 @@ export function registerHubActionRoutes(app, h) {
     let inviteStatus = 'Scheduled (no invite)';
     let warning;
     if (send) {
+      const env = getRuntimeEnv();
       const sequence = Number(record.inviteSequence || 0) + (record.scheduledDate ? 1 : 0);
       const ics = buildIcs({ uid: `demo-${found.row.id}@training-portal`, sequence, title, description, date: body.date, time: body.time, endTime: body.endTime,
-        timezone: process.env.PORTAL_TIMEZONE || 'Africa/Cairo',
-        organizer: String(process.env.MAIL_FROM || '').match(/<([^>]+)>/)?.[1] || process.env.MAIL_FROM || undefined,
+        timezone: env.PORTAL_TIMEZONE || 'Africa/Cairo',
+        organizer: String(env.MAIL_FROM || '').match(/<([^>]+)>/)?.[1] || env.MAIL_FROM || undefined,
         attendees: [...recipients.to, ...recipients.cc] });
       const html = `<div style="font-family:Segoe UI,Arial,sans-serif"><h3>${title.replace(/</g, '&lt;')}</h3><p>${candidateName.replace(/</g, '&lt;')}, you are invited to a trainer demo on <strong>${body.date}</strong> from <strong>${body.time}</strong> to <strong>${body.endTime}</strong>.</p>${description ? `<p>${description.replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>` : ''}<p style="color:#806f69;font-size:12px">The calendar invitation is attached.</p></div>`;
       try {

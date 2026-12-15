@@ -1,4 +1,4 @@
-import { resetLink } from './runtime.js';
+import { getRuntimeEnv, resetLink } from './runtime.js';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cleanProfile, getPermissionDocument, getUserRow, saveUserData, saveUserDataIfAuthMatches } from './db.js';
 import { sendPortalEmail } from './mailer.js';
@@ -9,7 +9,7 @@ const INITIAL_PASSWORD_TTL_MS = 24 * 60 * 60 * 1000;
 const MIN_PASSWORD_LENGTH = 8;
 
 function requiredSecret(name) {
-  const value = process.env[name] || '';
+  const value = getRuntimeEnv()[name] || '';
   const minimum = name === 'AUTH_PEPPER' ? 16 : 32;
   if (value.length < minimum) throw new Error(`${name} must be configured with at least ${minimum} characters.`);
   return value;
@@ -90,7 +90,7 @@ function activeIdentity(row) {
 function cookieOptions() {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: getRuntimeEnv().NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
     maxAge: SESSION_TTL_MS,
@@ -308,7 +308,7 @@ export async function requestPasswordReset(emailInput, origin) {
     iat,
     exp: now + RESET_TTL_MS,
   });
-  const resetUrl = resetLink(token, process.env, origin);
+  const resetUrl = resetLink(token, getRuntimeEnv(), origin);
   await sendPortalEmail({
     to: email,
     subject: 'Reset your Training Portal password',

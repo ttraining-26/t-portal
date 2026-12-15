@@ -3,12 +3,13 @@
 //   DRIVE_MATERIALS_FOLDER_ID    – a Drive folder shared with the service account as Editor
 // Without both, upload is reported as unavailable and users paste a Drive link instead.
 import { createSign } from 'node:crypto';
+import { getRuntimeEnv } from './runtime.js';
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const BLOCKED_EXTENSIONS = new Set(['exe', 'bat', 'cmd', 'com', 'scr', 'msi', 'js', 'jse', 'vbs', 'ps1', 'sh', 'jar', 'dll', 'apk']);
 let tokenCache = { value: '', exp: 0 };
 
-export function driveConfig(env = process.env) {
+export function driveConfig(env = getRuntimeEnv()) {
   const folderId = String(env.DRIVE_MATERIALS_FOLDER_ID || '').trim();
   let account = null;
   const raw = String(env.GOOGLE_SERVICE_ACCOUNT_JSON || '').trim();

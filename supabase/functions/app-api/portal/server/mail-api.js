@@ -1,9 +1,11 @@
 // HTTPS email delivery (Resend). Credentials are read only by the server.
 //   RESEND_API_KEY – Resend API key (secret; never commit)
 //   MAIL_FROM      – verified sender, e.g. "Training Team <training@your-domain>"
+import { getRuntimeEnv } from './runtime.js';
+
 const RESEND_URL = 'https://api.resend.com';
 
-export function apiMailConfig(env = process.env) {
+export function apiMailConfig(env = getRuntimeEnv()) {
   const key = String(env.RESEND_API_KEY || '').trim();
   const from = String(env.MAIL_FROM || '').trim();
   return { enabled: Boolean(key && from), key, from };
@@ -45,7 +47,7 @@ async function call(path, init, { fetchImpl = fetch, key, timeoutMs = 10000 }) {
   } finally { clearTimeout(timer); }
 }
 
-export async function sendViaResend(message, { env = process.env, fetchImpl } = {}) {
+export async function sendViaResend(message, { env = getRuntimeEnv(), fetchImpl } = {}) {
   const config = apiMailConfig(env);
   if (!config.enabled) throw Object.assign(new Error('HTTPS email is not configured. Set RESEND_API_KEY and MAIL_FROM.'), { code: 'EMAIL_NOT_CONFIGURED' });
   const response = await call('/emails', { method: 'POST', body: JSON.stringify(buildResendPayload(message, config.from)) }, { fetchImpl, key: config.key });
@@ -55,7 +57,7 @@ export async function sendViaResend(message, { env = process.env, fetchImpl } = 
 }
 
 /** Confirms the key without sending: a full key can list domains; a send-only key answers "restricted", which is still valid. */
-export async function verifyResend({ env = process.env, fetchImpl } = {}) {
+export async function verifyResend({ env = getRuntimeEnv(), fetchImpl } = {}) {
   const config = apiMailConfig(env);
   const response = await call('/domains', { method: 'GET' }, { fetchImpl, key: config.key });
   if (response.ok) return true;

@@ -1,6 +1,7 @@
 import { apiMailConfig, sendViaResend, verifyResend } from './mail-api.js';
+import { getRuntimeEnv } from './runtime.js';
 
-export function mailSummary(env = process.env) {
+export function mailSummary(env = getRuntimeEnv()) {
   const config = apiMailConfig(env);
   return {
     configured: Boolean(config.enabled && config.from),

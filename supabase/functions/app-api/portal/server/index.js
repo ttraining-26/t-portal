@@ -9,7 +9,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { logMailerStatus, mailSummary, sendPortalEmail } from './mailer.js';
-import { appBaseUrl, corsAllowedOrigin, isEdge } from './runtime.js';
+import { appBaseUrl, corsAllowedOrigin, getRuntimeEnv, isEdge } from './runtime.js';
 import {
   changePassword,
   clearSessionCookie,
@@ -50,7 +50,8 @@ import {
 } from './policy.js';
 
 const app = express();
-const port = Number(process.env.PORT) || 3001;
+const runtimeEnv = getRuntimeEnv();
+const port = Number(runtimeEnv.PORT) || 3001;
 const root = path.dirname(fileURLToPath(import.meta.url));
 const cache = new Map();
 const allowedHubCollections = new Set(['demoRequests', 'materials', 'activities']);
@@ -62,7 +63,7 @@ const assessorTitles = [
 ];
 
 app.disable('x-powered-by');
-if (isEdge() || process.env.TRUST_PROXY) app.set('trust proxy', 1);
+if (isEdge() || runtimeEnv.TRUST_PROXY) app.set('trust proxy', 1);
 // CORS for the static frontend (GitHub Pages) calling this API cross-origin. Auth is a bearer token, so no cookies are needed.
 app.use((req, res, next) => {
   const origin = req.get('origin');
@@ -88,7 +89,7 @@ function asyncRoute(handler) {
 
 function originGuard(req, res, next) {
   const origin = req.get('origin');
-  if (origin && process.env.APP_ORIGIN && !corsAllowedOrigin(origin)) {
+  if (origin && runtimeEnv.APP_ORIGIN && !corsAllowedOrigin(origin)) {
     return res.status(403).json({ error: 'Request origin is not allowed.' });
   }
   next();
@@ -1041,11 +1042,11 @@ app.put('/api/app-config/:id', originGuard, authRequired(), adminOnly, asyncRout
 
 registerAdminRoutes(app, { authRequired, adminOnly, userManagerOnly, originGuard, asyncRoute, objectBody, clearCache, structure, assessorTitles });
 
-const origin = process.env.APP_ORIGIN;
-if (process.env.NODE_ENV === 'production' && !origin) {
+const origin = runtimeEnv.APP_ORIGIN;
+if (runtimeEnv.NODE_ENV === 'production' && !origin) {
   throw new Error('APP_ORIGIN must be set to the public app URL in production.');
 }
-if (process.env.NODE_ENV === 'production' && origin && !isEdge()) {
+if (runtimeEnv.NODE_ENV === 'production' && origin && !isEdge()) {
   app.use(express.static(path.resolve(root, '../dist'), { index: false, maxAge: '1h' }));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next();
@@ -1172,7 +1173,7 @@ export async function handlePortalRequest(request, routePath) {
     headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     headers.set('Access-Control-Max-Age', '600');
   }
-  if (origin && process.env.APP_ORIGIN && !corsAllowedOrigin(origin)) {
+  if (origin && runtimeEnv.APP_ORIGIN && !corsAllowedOrigin(origin)) {
     return Response.json({ error: 'Request origin is not allowed.' }, { status: 403, headers });
   }
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
