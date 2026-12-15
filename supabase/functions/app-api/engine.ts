@@ -161,7 +161,7 @@ export async function finalizeSession(
     full_name: trainee.full_name,
     room_code: trainee.room_code,
     team_name: trainee.team_name,
-    department: trainee.department,
+    department: session.department,
     trainer_id: trainee.trainer_id,
     scenario_id: session.scenario_id,
     wpm: 0,

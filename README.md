@@ -13,7 +13,7 @@ supabase/functions/app-api/
   builtin_scenarios.ts  GENERATED from scenarios.js (node scripts/gen-scenarios.mjs)
 supabase-00-base-schema.sql  supabase-edge-api-migration.sql  supabase-role-time-migration.sql
 supabase-03-hardening.sql    supabase-05-platform-upgrade.sql
-supabase-04-null-plaintext-national-ids.sql  supabase-07-role-levels.sql
+supabase-04-null-plaintext-national-ids.sql  supabase-07-role-levels.sql  supabase-08-training-portal.sql
 tests/                  state-machine and parity tests (Node 22.18+ / 24, or Deno)
 ```
 
@@ -50,6 +50,8 @@ tests/                  state-machine and parity tests (Node 22.18+ / 24, or Den
 5. `supabase-05-platform-upgrade.sql`
 6. `supabase-06-staff-auth.sql`   (staff status/site/scope/title/login mode, lower-cased e-mails, private `staff_credentials`)
 7. `supabase-07-role-levels.sql` (Co-admin/HR roles and isolated interview room type; run before deploying the updated function)
+8. `supabase-08-training-portal.sql` (portal profiles, roster, submissions, hub data and config; RLS grants access only to `service_role`)
+9. `supabase-09-portal-typing.sql` (portal-authenticated typing sessions and results; separate from trainee records)
 
 All are idempotent and wrapped in a transaction. The platform upgrade keeps RLS enabled, grants the new table/function
 to `service_role` only, preserves anonymized score rows when a trainee is deleted, and leaves assigned rooms intact when a staff member
@@ -63,31 +65,62 @@ the National ID hashing step below.
 | `APP_SESSION_SECRET` | 32+ chars. Signs session tokens and rate-limit buckets. Rotating it signs everyone out. |
 | `NATIONAL_ID_PEPPER` | 32+ chars. HMAC key for National ID hashes. **Set once and back it up: changing it makes every stored hash unmatchable.** |
 | `ADMIN_STAFF_CODE` | Login code of the main (system) admin. Only this account manages Admin accounts. |
-| `APP_ORIGIN` | Allowed browser origin, e.g. `https://ahmedabdelhamid3-lang.github.io` (no path). |
+| `APP_ORIGIN` | Allowed browser origin, e.g. `https://ttraining-26.github.io` (no path). |
 | `GOOGLE_CLIENT_ID` | Optional. OAuth client ID for Google Workspace sign-in. Also set `window.GOOGLE_CLIENT_ID` in `config.js` (public value) to show the button. |
 | `GOOGLE_HOSTED_DOMAIN` | Optional but recommended with the above, e.g. `talabat.com`. Tokens from other domains are rejected. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Optional. Send reset codes and temporary passwords by e-mail through Resend. Without them nothing is e-mailed; admins hand over temporary passwords themselves and reset codes cannot be delivered. |
+| `AUTH_PEPPER` | Portal password-hash pepper; at least 16 characters. Keep it private and stable. |
+| `SESSION_HMAC_SECRET` | Portal session/reset-token signing key; at least 32 characters. Keep it private and stable. |
+| `APP_URL` | Full portal URL used in reset emails, e.g. `https://ttraining-26.github.io/t-typing/portal/`. |
 
-`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided by Supabase automatically. The function refuses to start
-without the secrets above.
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided by Supabase automatically. The function requires the
+existing app secrets plus `AUTH_PEPPER`, `SESSION_HMAC_SECRET`, `APP_ORIGIN`, and `APP_URL` at startup. Resend is optional;
+without its two settings, portal email delivery is reported as unavailable.
+
+The portal and typing simulator share the `app-api` Edge Function and database. Portal requests use
+`/functions/v1/app-api/portal/api/...`; the existing trainee typing API remains at `/functions/v1/app-api`. The portal's
+Typing practice module uses the same signed-in portal session, is controlled by the role access matrix and global module
+switch, and stores each user's results with the server-verified portal identity and site. Portal typing data is kept in
+separate `portal_typing_*` tables; the existing trainee records and API are unchanged. Portal credential metadata stays in
+`users.data._auth` and is removed from profile/record responses. The browser uses only the public project URL and
+anon/publishable key; service-role keys, password peppers, signing keys, and Resend credentials stay in Edge Function
+secrets.
+
+### Build the portal for GitHub Pages
+
+The React app lives in `portal-ui/`; its production build is written to the root `portal/` directory, next to the existing
+typing simulator. Install dependencies and build before publishing:
+
+```powershell
+npm ci
+npm run build:portal
+```
+
+Commit the generated `portal/` directory with the root files from `main`. No GitHub Actions secret is needed:
+the public API base defaults to the existing Supabase project. For a different deployment, `VITE_API_BASE` is an optional
+public build variable (the base URL ending in `/functions/v1/app-api/portal`), not a secret. Set `APP_ORIGIN` to the
+GitHub Pages origin only (no path); `APP_URL` includes `/t-typing/portal/` so password-reset links return to the portal.
 
 ### 3. Deploy `app-api`
 
 ```powershell
 supabase login
 supabase link --project-ref opkngksoguwkliwtmztt
-supabase secrets set APP_SESSION_SECRET="<random>" NATIONAL_ID_PEPPER="<random>" ADMIN_STAFF_CODE="<code>" APP_ORIGIN="https://ahmedabdelhamid3-lang.github.io"
+supabase secrets set APP_SESSION_SECRET="<random>" NATIONAL_ID_PEPPER="<random>" ADMIN_STAFF_CODE="<code>" APP_ORIGIN="https://ttraining-26.github.io" AUTH_PEPPER="<random>" SESSION_HMAC_SECRET="<random>" APP_URL="https://ttraining-26.github.io/t-typing/portal/" RESEND_API_KEY="<resend-key>" MAIL_FROM="Training Portal <training@your-domain>"
 supabase functions deploy app-api --project-ref opkngksoguwkliwtmztt --no-verify-jwt
 ```
 
 Generate each random value with `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
 (`supabase/config.toml` already sets `verify_jwt = false`; the app authenticates with its own signed session token.)
+Set `APP_ORIGIN` to the Pages origin without a path. Include additional comma-separated localhost origins only when needed
+for development. `RESEND_API_KEY` and `MAIL_FROM` may be omitted if email is not configured.
 
 ### 4. Publish GitHub Pages
 
-Repo > Settings > Pages > Deploy from branch `main`, folder `/ (root)`. Pages serves `index.html` and the files next to
-it. After changing `scenarios.js`, run `node scripts/gen-scenarios.mjs` and deploy the function again so the server copy
-matches (a test fails if they drift).
+Repo > Settings > Pages > Source: **GitHub Actions**. The workflow at `.github/workflows/deploy-pages.yml` runs tests,
+builds the portal, and publishes the existing simulator at `/` alongside the portal at `/portal/`. Push to `main` to
+deploy. After changing `scenarios.js`, run `node scripts/gen-scenarios.mjs` and deploy the function again so the server
+copy matches (a test fails if they drift).
 
 ### 5. Verify the main admin and provision staff
 
@@ -157,11 +190,11 @@ deno check supabase/functions/app-api/index.ts   # if Deno is installed
 
 ## Release checklist
 
-1. Supabase SQL Editor: run `supabase-07-role-levels.sql` after migration 06; confirm it completes before deploying the updated function.
+1. Supabase SQL Editor: run `supabase-09-portal-typing.sql` after `supabase-08-training-portal.sql`; confirm it completes before deploying the updated function.
 2. Deploy `supabase/functions/app-api` to project `opkngksoguwkliwtmztt`; keep `SUPABASE_SERVICE_ROLE_KEY` and all
    secrets out of `config.js`.
 3. Publish the root frontend files (`index.html`, `styles.css`, `app.js`, and supporting scripts) from GitHub branch
-   `main` at `/ (root)`.
+   `main` at `/ (root)`, including the generated `portal/` build.
 4. QA: verify each role's tabs and API permissions, that HR-created interview room codes are rejected by trainee room lookup,
    and that interview rooms never appear in training bootstrap results. Then try single/bulk staff creation, a room invite,
    configured daily rules, a timed-out turn followed by successful later turns, deletion/history retention, Arabic typing,

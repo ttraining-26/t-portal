@@ -24,6 +24,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
   border-block-end: 2px solid var(--brand);
 }
 .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.topbar-actions a { text-decoration: none; }
 .who { font-size: 13px; color: #f4ede3; }
 .logo { display: inline-block; background: var(--lime); color: var(--dark); padding: 5px 10px; border-radius: 6px; font-weight: 800; margin-inline-end: 10px; }
 .wrap { max-width: 1380px; margin: 32px auto 24px; padding: 0 20px; }
@@ -153,12 +154,12 @@ tbody tr:hover { background: #fff8f0; }
 .turn-grid > div { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .turn-grid textarea { min-height: 72px; resize: vertical; }
 
-button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 3px solid var(--dark);
   outline-offset: 2px;
 }
-.topbar button:focus-visible { outline-color: var(--lime); }
-button, summary, input, select, textarea { scroll-margin-block: 5rem; }
+.topbar button:focus-visible, .topbar a:focus-visible { outline-color: var(--lime); }
+a, button, summary, input, select, textarea { scroll-margin-block: 5rem; }
 ::selection { color: var(--dark); background: var(--lime); }
 
 @media (max-width: 640px) {
@@ -190,7 +191,7 @@ button, summary, input, select, textarea { scroll-margin-block: 5rem; }
 }
 
 @media (forced-colors: active) {
-  button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
     outline: 2px solid Highlight;
   }
 }

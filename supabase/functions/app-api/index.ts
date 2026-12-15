@@ -22,12 +22,28 @@ const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const sessionSecret = Deno.env.get("APP_SESSION_SECRET");
 const nationalIdPepper = Deno.env.get("NATIONAL_ID_PEPPER");
 const adminStaffCode = Deno.env.get("ADMIN_STAFF_CODE");
-const appOrigin = Deno.env.get("APP_ORIGIN") || "https://ahmedabdelhamid3-lang.github.io";
+const appOrigin = Deno.env.get("APP_ORIGIN") || "https://ttraining-26.github.io";
+const portalAuthPepper = Deno.env.get("AUTH_PEPPER");
+const portalSessionSecret = Deno.env.get("SESSION_HMAC_SECRET");
+const portalAppUrl = Deno.env.get("APP_URL");
 const sessionLifetimeSeconds = 8 * 60 * 60;
 
 if (!supabaseUrl || !serviceRoleKey || !sessionSecret || sessionSecret.length < 32 ||
     !nationalIdPepper || nationalIdPepper.length < 32) {
   throw new Error("Missing SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, or 32+ character APP_SESSION_SECRET / NATIONAL_ID_PEPPER.");
+}
+if (!portalAuthPepper || portalAuthPepper.length < 16 ||
+    !portalSessionSecret || portalSessionSecret.length < 32 ||
+    !portalAppUrl || !Deno.env.get("APP_ORIGIN")) {
+  throw new Error("The portal requires 16+ character AUTH_PEPPER, 32+ character SESSION_HMAC_SECRET, APP_ORIGIN, and APP_URL.");
+}
+try {
+  const parsedPortalUrl = new URL(portalAppUrl);
+  if (parsedPortalUrl.protocol !== "https:" || !parsedPortalUrl.pathname.includes("/portal")) {
+    throw new Error("APP_URL must be an HTTPS URL ending in the published portal path.");
+  }
+} catch {
+  throw new Error("APP_URL must be a valid HTTPS URL ending in the published portal path.");
 }
 
 const adminDb = createClient(supabaseUrl, serviceRoleKey, {
@@ -45,13 +61,16 @@ function response(request: Request, body: unknown, status = 200): Response {
     "Vary": "Origin"
   });
   if (isAllowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
-  headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-app-session");
+  headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-app-session, x-auth-mode, x-view-as, x-file-name, x-file-type");
   return new Response(JSON.stringify(body), { status, headers });
 }
 
 function isAllowedOrigin(origin: string): boolean {
-  return !origin || origin === appOrigin ||
+  const configured = appOrigin.split(",").map(value => {
+    try { return new URL(value.trim()).origin; } catch { return ""; }
+  }).filter(Boolean);
+  return !origin || configured.includes(origin) ||
     origin === "http://localhost:5500" ||
     origin === "http://127.0.0.1:5500" ||
     origin === "http://localhost:8000" ||
@@ -59,7 +78,7 @@ function isAllowedOrigin(origin: string): boolean {
 }
 
 async function checked<T>(
-  request: PromiseLike<{ data: T; error: { message: string; code?: string } | null }>
+  request: PromiseLike<{ data: T | null; error: { message: string; code?: string } | null }>
 ): Promise<T> {
   const { data, error } = await request;
   if (error) {
@@ -74,7 +93,7 @@ async function checked<T>(
     if (error.code === "22023") fail(400, error.message);
     fail(500, "Database operation failed. Check the Edge Function logs.");
   }
-  return data;
+  return data as T;
 }
 
 function base64Url(bytes: Uint8Array): string {
@@ -381,6 +400,231 @@ function traineeDailySummary(rows: any[]) {
 async function withHistory(db: SupabaseClient, traineeId: string, payload: Record<string, unknown>) {
   const history = await getTraineeHistory(db, traineeId);
   return { ...payload, history, daily_score: traineeDailySummary(history)?.daily_score || 0 };
+}
+
+interface PortalTypingIdentity {
+  email: string;
+  name: string;
+  role: string;
+  site: string;
+  team: string;
+}
+
+function portalTypingUser(identity: PortalTypingIdentity, department: string): TraineeInfo {
+  return {
+    trainee_id: identity.email,
+    full_name: identity.name,
+    room_code: "PORTAL",
+    team_name: identity.team || identity.site || identity.role,
+    department,
+    trainer_id: null
+  };
+}
+
+function portalTypingSession(row: Record<string, any>): SessionRow {
+  return { ...row, trainee_id: row.portal_user_email } as SessionRow;
+}
+
+function makePortalTypingDeps(db: SupabaseClient, identity: PortalTypingIdentity): Deps {
+  const store: SessionStore = {
+    async getSession(sessionId, userEmail) {
+      if (!UUID.test(sessionId) || userEmail !== identity.email) return null;
+      const row = await checked<any>(db.from("portal_typing_sessions").select("*")
+        .eq("session_id", sessionId).eq("portal_user_email", identity.email).maybeSingle());
+      return row ? portalTypingSession(row) : null;
+    },
+    async listOpenSessions(userEmail) {
+      if (userEmail !== identity.email) return [];
+      const rows = await checked<any[]>(db.from("portal_typing_sessions").select("*")
+        .eq("portal_user_email", identity.email).in("status", ["created", "active"]));
+      return rows.map(portalTypingSession);
+    },
+    async listExpiredOpenSessions(nowIso, userEmail, limit = 50) {
+      if (userEmail && userEmail !== identity.email) return [];
+      const rows = await checked<any[]>(db.from("portal_typing_sessions").select("*")
+        .eq("portal_user_email", identity.email).in("status", ["created", "active"])
+        .lte("expires_at", nowIso).limit(limit));
+      return rows.map(portalTypingSession);
+    },
+    async insertSession(row) {
+      const { trainee_id: _traineeId, ...session } = row;
+      const inserted = await checked<any>(db.from("portal_typing_sessions")
+        .insert({
+          ...session,
+          portal_user_email: identity.email,
+          portal_user_name: identity.name,
+          portal_user_role: identity.role,
+          portal_user_site: identity.site
+        }).select("*").single());
+      return portalTypingSession(inserted);
+    },
+    async updateSession(sessionId, patch, guard) {
+      let query = db.from("portal_typing_sessions").update(patch)
+        .eq("session_id", sessionId).eq("portal_user_email", identity.email);
+      if (guard?.statusIn) query = query.in("status", guard.statusIn);
+      if (guard?.completedTurns !== undefined) query = query.eq("completed_turns", guard.completedTurns);
+      const rows = await checked<any[]>(query.select("session_id"));
+      return rows.length > 0;
+    },
+    async getTurns(sessionId) {
+      return await checked<TurnRow[]>(db.from("portal_typing_turns")
+        .select("session_id,turn_index,submitted_at,typed_text,accuracy,edit_distance,char_count,elapsed_ms,client_signals,timed_out")
+        .eq("session_id", sessionId).order("turn_index"));
+    },
+    async insertTurn(row) {
+      const { error } = await db.from("portal_typing_turns").insert(row);
+      if (error?.code === "23505") return false;
+      if (error) {
+        console.error("app-api portal typing turn insert failed", error.code, error.message);
+        fail(500, "Database operation failed. Check the Edge Function logs.");
+      }
+      return true;
+    },
+    async getResult(sessionId) {
+      return await checked<ResultRow | null>(db.from("portal_typing_results").select("*")
+        .eq("scenario_session_id", sessionId).eq("portal_user_email", identity.email).maybeSingle());
+    },
+    async insertResult(row) {
+      const result = await checked<any[]>(db.from("portal_typing_results").upsert({
+        portal_user_email: identity.email,
+        portal_user_name: identity.name,
+        portal_user_role: identity.role,
+        portal_user_site: identity.site,
+        session_date: row.session_date,
+        scenario_id: row.scenario_id,
+        department: row.department,
+        accuracy: row.accuracy,
+        score: row.score,
+        typing_errors: row.typing_errors,
+        duration_seconds: row.duration_seconds,
+        timer_minutes: row.timer_minutes,
+        scenario_session_id: row.scenario_session_id,
+        completed_turns: row.completed_turns,
+        timed_out_turns: row.timed_out_turns || 0,
+        test_language: row.test_language || null,
+        room_test_date: row.room_test_date || null,
+        rules_snapshot: row.rules_snapshot || {},
+        verification_status: row.verification_status,
+        anomalous_reason: row.anomalous_reason
+      }, { onConflict: "scenario_session_id", ignoreDuplicates: true }).select("*"));
+      if (result.length) return result[0] as ResultRow;
+      return (await checked<ResultRow | null>(db.from("portal_typing_results").select("*")
+        .eq("scenario_session_id", row.scenario_session_id).eq("portal_user_email", identity.email).maybeSingle()))!;
+    }
+  };
+
+  return {
+    store,
+    now: () => Date.now(),
+    async getScenario(id) {
+      const builtin = builtinById.get(id);
+      if (builtin) return builtin;
+      if (!/^CUSTOM_[0-9a-f-]{36}$/i.test(id)) return null;
+      const row = await checked<any>(db.from("custom_scenarios").select("id,dept,lang,turns").eq("id", id).maybeSingle());
+      return row ? { id: row.id, dept: row.dept, lang: row.lang, turns: row.turns } : null;
+    }
+  };
+}
+
+async function portalTypingHistory(db: SupabaseClient, identity: PortalTypingIdentity) {
+  return await checked<any[]>(db.from("portal_typing_results").select(
+    "id,portal_user_name,portal_user_role,portal_user_site,session_date,created_at,department,scenario_id,accuracy,score,typing_errors,duration_seconds,timer_minutes,completed_turns,timed_out_turns,test_language,verification_status,anomalous_reason"
+  ).eq("portal_user_email", identity.email).order("created_at", { ascending: false }).limit(50));
+}
+
+async function portalTypingAccess(db: SupabaseClient, user: PortalTypingIdentity) {
+  const [access, structure] = await Promise.all([
+    checked<any>(db.from("app_config").select("data").eq("id", "accessConfig:main").maybeSingle()),
+    checked<any>(db.from("app_config").select("data").eq("id", "portalStructure:main").maybeSingle())
+  ]);
+  if ((structure?.data?.hiddenModules || []).includes("typing") ||
+      (user.role !== "admin" && access?.data?.visibility?.[user.role]?.typing === false)) {
+    fail(403, "Typing practice is not available to your role.");
+  }
+}
+
+async function handlePortalTypingRequest(request: Request, routePath: string): Promise<Response> {
+  if (request.method === "OPTIONS") return response(request, {});
+  if (request.method !== "POST" || routePath !== "/api/typing") {
+    return response(request, { error: "Unknown typing API route." }, 404);
+  }
+  if (!isAllowedOrigin(request.headers.get("origin") || "")) {
+    return response(request, { error: "Origin is not allowed." }, 403);
+  }
+  if (Number(request.headers.get("content-length") || 0) > 64_000) {
+    return response(request, { error: "Request is too large." }, 413);
+  }
+  try {
+    if (request.headers.has("x-view-as")) fail(403, "Typing practice is unavailable while viewing another account.");
+    const bearer = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") || "");
+    const cookies = Object.fromEntries((request.headers.get("cookie") || "").split(";").map(part => {
+      const separator = part.indexOf("=");
+      if (separator < 1) return ["", ""];
+      const key = part.slice(0, separator).trim();
+      const value = part.slice(separator + 1).trim();
+      try { return [key, decodeURIComponent(value)]; } catch { return [key, value]; }
+    }).filter(([key]) => key));
+    const sessionToken = bearer?.[1] || cookies.training_portal_session || "";
+    const { getSessionUser } = await import("./portal/server/auth.js");
+    const user = await getSessionUser(sessionToken);
+    if (!user || user.mustChangePassword) fail(401, "Please sign in again.");
+    const identity: PortalTypingIdentity = {
+      email: String(user.email || "").trim().toLowerCase(),
+      name: String(user.name || user.email || "Portal user"),
+      role: String(user.role || ""),
+      site: String(user.site || ""),
+      team: String(user.team || "")
+    };
+    if (!identity.email || !identity.role) fail(401, "Please sign in again.");
+    await portalTypingAccess(adminDb, identity);
+
+    const body = await request.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) fail(400, "Invalid request.");
+    const action = text(body.action, "Action", 80);
+    const deps = makePortalTypingDeps(adminDb, identity);
+
+    if (action === "bootstrap") {
+      await sweepExpired(deps, portalTypingUser(identity, DEPARTMENTS[0]));
+      const [custom, history] = await Promise.all([
+        customScenarios(adminDb),
+        portalTypingHistory(adminDb, identity)
+      ]);
+      return response(request, {
+        scenarios: [...BUILTIN_SCENARIOS, ...custom],
+        history,
+        server_now: new Date().toISOString()
+      });
+    }
+
+    if (action === "start-scenario-session") {
+      const department = text(body.department, "Department", 32);
+      if (!DEPARTMENTS.includes(department)) fail(400, "Invalid department.");
+      return response(request, await startSession(deps, portalTypingUser(identity, department), body));
+    }
+
+    if (action === "submit-scenario-turn" || action === "complete-scenario-session") {
+      const sessionId = text(body.session_id, "Session", 64);
+      const session = await deps.store.getSession(sessionId, identity.email);
+      if (!session) fail(404, "Scenario session not found.");
+      const trainee = portalTypingUser(identity, session.department);
+      const result = action === "submit-scenario-turn"
+        ? await submitTurn(deps, trainee, body)
+        : await completeSession(deps, trainee, body);
+      const payload = result && typeof result === "object" ? result as Record<string, unknown> : {};
+      if (payload.result) payload.history = await portalTypingHistory(adminDb, identity);
+      return response(request, payload);
+    }
+
+    fail(404, "Unknown typing action.");
+  } catch (error) {
+    if (!(error instanceof ApiError)) {
+      console.error("app-api portal typing request failed", error instanceof Error ? error.message : String(error));
+    }
+    const status = error instanceof ApiError ? error.status : 500;
+    const message = error instanceof ApiError ? error.message : "The request failed. Check Edge Function configuration and database migrations.";
+    const extra = error instanceof ApiError && error.data ? error.data : {};
+    return response(request, { ...extra, error: message, server_now: new Date().toISOString() }, status);
+  }
 }
 
 /** Closes every timed-out session in the system so genuine timeouts are saved without the client's help. */
@@ -1181,7 +1425,7 @@ async function handleAction(request: Request, body: Record<string, unknown>) {
   fail(404, "Unknown API action.");
 }
 
-Deno.serve(async request => {
+export async function handleAppApiRequest(request: Request): Promise<Response> {
   if (request.method === "OPTIONS") return response(request, {});
   if (request.method !== "POST") return response(request, { error: "POST required." }, 405);
   const origin = request.headers.get("origin") || "";
@@ -1206,4 +1450,28 @@ Deno.serve(async request => {
     const extra = error instanceof ApiError && error.data ? error.data : {};
     return response(request, { ...extra, error: message, server_now: new Date().toISOString() }, status);
   }
+}
+
+Deno.env.set("EDGE_FUNCTION", "1");
+if (!Deno.env.get("NODE_ENV")) Deno.env.set("NODE_ENV", "production");
+const runtimeProcess = (globalThis as typeof globalThis & {
+  process?: { env?: Record<string, string | undefined> };
+}).process;
+if (runtimeProcess?.env) {
+  Object.assign(runtimeProcess.env, Deno.env.toObject());
+  runtimeProcess.env.EDGE_FUNCTION = "1";
+  if (!runtimeProcess.env.NODE_ENV) runtimeProcess.env.NODE_ENV = "production";
+}
+
+const { handlePortalRequest } = await import("./portal/server/index.js");
+
+Deno.serve(async (request: Request): Promise<Response> => {
+  const path = new URL(request.url).pathname
+    .replace(/^(\/functions\/v1)?\/app-api(?=\/|$)/, "") || "/";
+  if (path === "/portal" || path.startsWith("/portal/")) {
+    const portalPath = path.slice("/portal".length) || "/";
+    if (portalPath === "/api/typing") return await handlePortalTypingRequest(request, portalPath);
+    return await handlePortalRequest(request, portalPath);
+  }
+  return await handleAppApiRequest(request);
 });

@@ -1,0 +1,27 @@
+// Runtime helpers shared by the Node server and the Supabase Edge Function wrapper.
+
+/** True when the API runs inside the Supabase Edge Function (set by supabase/functions/portal/index.ts). */
+export const isEdge = (env = process.env) => String(env.EDGE_FUNCTION || '') === '1';
+
+/** APP_ORIGIN may list several origins (comma separated), e.g. the GitHub Pages site and a local dev URL. */
+export function allowedOrigins(env = process.env) {
+  return String(env.APP_ORIGIN || '').split(',').map((value) => value.trim()).filter(Boolean).flatMap((value) => {
+    try { return [new URL(value).origin]; } catch { return []; }
+  });
+}
+
+export function corsAllowedOrigin(origin, env = process.env) {
+  return Boolean(origin) && allowedOrigins(env).includes(origin);
+}
+
+/** Public URL of the frontend (may include a path such as /Training-Portal/ on GitHub Pages). Used for emailed links. */
+export function appBaseUrl(fallbackOrigin = 'http://localhost:5173', env = process.env) {
+  const explicit = String(env.APP_URL || '').trim();
+  let base = '';
+  if (explicit) { try { base = new URL(explicit).toString(); } catch { base = ''; } }
+  if (!base) base = allowedOrigins(env)[0] || fallbackOrigin;
+  return base.endsWith('/') ? base : `${base}/`;
+}
+
+/** Reset links use a query string so they also work from a sub-path host such as GitHub Pages. */
+export const resetLink = (token, env = process.env, fallbackOrigin) => `${appBaseUrl(fallbackOrigin, env)}?resetToken=${encodeURIComponent(token)}`;

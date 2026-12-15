@@ -3,8 +3,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test \"tests/*.test.*\"",
+    "test": "node --test \"tests/*.test.*\" \"portal-ui/src/lib/*.test.js\" \"supabase/functions/app-api/portal/server/*.test.js\"",
     "gen:scenarios": "node scripts/gen-scenarios.mjs",
-    "check": "node --check app.js && node --check textutil.js && node --check i18n.js"
+    "check": "node --check app.js && node --check textutil.js && node --check i18n.js",
+    "build:portal": "vite build --config portal-ui/vite.config.js",
+    "dev:portal": "vite --config portal-ui/vite.config.js"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^4.4.1",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "vite": "^6.0.7"
   }
 }
