@@ -684,6 +684,9 @@ async function loadState(db: SupabaseClient, claims: Record<string, unknown>) {
       timer_seconds: dailyTest?.timer_seconds || room?.timer_seconds || 120,
       dailyTest,
       bank,
+      // Portal trainee room: the same scenario list the old client bundled, served from here.
+      scenarios: [...BUILTIN_SCENARIOS.filter((item: any) => item.dept === trainee.department || item.dept === "Universal"), ...bank],
+      server_now: new Date().toISOString(),
       myHistory: history,
       myToday: traineeDailySummary(history)
     };

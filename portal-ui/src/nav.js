@@ -1,6 +1,6 @@
 import {
   Activity, BarChart3, CalendarDays, ClipboardCheck, FilePlus2, Keyboard, LayoutGrid, LayoutDashboard,
-  Shield, Trophy, UserCog, Users, UsersRound, DoorOpen,
+  Shield, Trophy, UserCog, Users, UsersRound, DoorOpen, Bot,
 } from 'lucide-react';
 import { titleCase } from './api.js';
 
@@ -56,6 +56,8 @@ export const ROUTES = [
     show: (user, structure, access) => SIMULATOR_ROLES.includes(user.role) && canSee(user, access, 'typing') },
   { id: 'sim-scores', label: 'Scores and live feed', icon: Trophy, group: 'simulator', desc: 'Daily typing scores and the live chats feed', badge: 'Results',
     show: (user, structure, access) => SIMULATOR_ROLES.includes(user.role) && canSee(user, access, 'typing') },
+  { id: 'sim-bank', label: 'Chat generator and bank', icon: Bot, group: 'simulator', desc: 'Add and generate practice conversations', badge: 'Content',
+    show: (user, structure, access) => ['admin', 'supervisor', 'site_supervisor'].includes(user.role) && canSee(user, access, 'typing') },
   { id: 'typing', label: 'Typing practice', icon: Keyboard, group: 'simulator', desc: 'Practice timed Arabic and English customer conversations', badge: 'Practice',
     show: (user, structure, access) => canSee(user, access, 'typing') },
   { id: 'roster', label: 'Trainer roster', icon: Users, group: 'tools', desc: 'Trainers in your site or team', show: () => true },

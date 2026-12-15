@@ -3,7 +3,7 @@ import { ClipboardCheck } from 'lucide-react';
 import { api } from '../api.js';
 import { Field } from '../components/Field.jsx';
 
-export function AuthScreen({ onLogin, onNotice }) {
+export function AuthScreen({ onLogin, onNotice, onTrainee }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -12,7 +12,7 @@ export function AuthScreen({ onLogin, onNotice }) {
   const [roomCode, setRoomCode] = useState('');
   const roomValid = /^RM-[A-Z0-9]{4,12}$/.test(roomCode.trim().toUpperCase());
   // Trainees have no portal account: they join a batch room with its code and their national ID.
-  const joinRoom = () => { if (roomValid) window.location.assign(`classic/?room=${encodeURIComponent(roomCode.trim().toUpperCase())}`); };
+  const joinRoom = () => { if (roomValid) onTrainee(roomCode.trim().toUpperCase()); };
 
   async function submit(event) {
     event.preventDefault();

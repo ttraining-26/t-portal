@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Clock3, Keyboard, Play, RefreshCw, Send, S
 import { api, titleCase } from '../api.js';
 
 const DURATIONS = [60, 120, 180, 300];
-const requestTyping = (action, payload = {}) => api('/typing', {
+const requestPortalTyping = (action, payload = {}) => api('/typing', {
   method: 'POST',
   body: JSON.stringify({ action, ...payload }),
 });
@@ -17,15 +17,22 @@ function statusLabel(status) {
   return titleCase(status || 'unknown');
 }
 
-export default function TypingTest({ user }) {
+/**
+ * Typing practice. Portal users practise freely (`/portal/api/typing`). A trainee (`trainee` prop) is locked to their room:
+ * their department, the room timer and, when the trainer set one, today's daily test. The server is authoritative either way.
+ */
+export default function TypingTest({ user, trainee = null }) {
+  const requestTyping = trainee?.request || requestPortalTyping;
+  const locked = trainee?.dailyTest || null;
+  const normalize = (data) => (trainee ? { scenarios: data.scenarios || [], history: data.myHistory || [], server_now: data.server_now } : data);
   const [scenarios, setScenarios] = useState([]);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [department, setDepartment] = useState('Customer Care');
-  const [language, setLanguage] = useState('EN');
-  const [duration, setDuration] = useState(120);
+  const [department, setDepartment] = useState(trainee?.user?.department || 'Customer Care');
+  const [language, setLanguage] = useState(locked?.language || (trainee ? 'ALL' : 'EN'));
+  const [duration, setDuration] = useState(trainee ? Number(trainee.timerSeconds || 120) : 120);
   const [scenarioId, setScenarioId] = useState('');
   const [run, setRun] = useState(null);
   const [turnIndex, setTurnIndex] = useState(0);
@@ -41,15 +48,17 @@ export default function TypingTest({ user }) {
   const submitting = useRef(false);
   const submitRef = useRef(null);
 
-  const available = useMemo(() => scenarios.filter((scenario) =>
-    scenario.dept === department && (language === 'ALL' || scenario.lang === language)), [scenarios, department, language]);
+  const available = useMemo(() => (locked
+    ? scenarios.filter((scenario) => scenario.id === locked.scenario_id)
+    : scenarios.filter((scenario) => scenario.dept === department && (language === 'ALL' || scenario.lang === language))),
+  [scenarios, department, language, locked]);
   const selectedScenario = available.find((scenario) => scenario.id === scenarioId) || available[0] || null;
   const activeScenario = run ? scenarios.find((scenario) => scenario.id === run.scenarioId) : selectedScenario;
   const currentTurn = activeScenario?.turns?.[turnIndex];
   const running = Boolean(run && deadline && !result);
 
   async function refresh() {
-    const data = await requestTyping('bootstrap');
+    const data = normalize(await requestTyping('bootstrap'));
     setScenarios(Array.isArray(data.scenarios) ? data.scenarios : []);
     setHistory(Array.isArray(data.history) ? data.history : []);
     if (data.server_now) clockOffset.current = Date.parse(data.server_now) - Date.now();
@@ -57,7 +66,8 @@ export default function TypingTest({ user }) {
 
   useEffect(() => {
     let active = true;
-    requestTyping('bootstrap').then((data) => {
+    requestTyping('bootstrap').then((raw) => {
+      const data = normalize(raw);
       if (!active) return;
       setScenarios(Array.isArray(data.scenarios) ? data.scenarios : []);
       setHistory(Array.isArray(data.history) ? data.history : []);
@@ -211,21 +221,22 @@ export default function TypingTest({ user }) {
         <section className="typing-panel typing-workspace" aria-label="Typing test">
           <div className="typing-panel-head">
             <div><h2>{running ? 'Your conversation' : result ? 'Test result' : 'Set up a practice session'}</h2>
-              <p>{running ? 'Read the customer message and type your reply before the timer ends.' : 'Choose a conversation, then complete four timed replies.'}</p></div>
+              <p>{running ? 'Read the customer message and type your reply before the timer ends.' : locked ? "Today's test was set by your trainer. Complete four timed replies." : 'Choose a conversation, then complete four timed replies.'}</p></div>
             {running && <div className={`typing-timer ${remaining <= 10 ? 'low' : ''}`} aria-label={`${remaining} seconds remaining`}><Clock3 size={17} /><strong>{String(Math.floor(remaining / 60)).padStart(2, '0')}:{String(remaining % 60).padStart(2, '0')}</strong></div>}
           </div>
 
+          {!running && !result && locked?.rules?.instructions && <div className="notice"><strong>Instructions from your trainer:</strong> {locked.rules.instructions}</div>}
           {!running && !result && <div className="typing-setup">
-            <label className="typing-field"><span>Department</span><select value={department} disabled={busy || loading} onChange={(event) => setDepartment(event.target.value)}>
+            <label className="typing-field"><span>Department</span><select value={department} disabled={busy || loading || Boolean(trainee)} onChange={(event) => setDepartment(event.target.value)}>
               <option>Customer Care</option><option>Universal</option>
             </select></label>
-            <label className="typing-field"><span>Language</span><select value={language} disabled={busy || loading} onChange={(event) => setLanguage(event.target.value)}>
+            <label className="typing-field"><span>Language</span><select value={language} disabled={busy || loading || Boolean(locked)} onChange={(event) => setLanguage(event.target.value)}>
               <option value="EN">English</option><option value="AR">Arabic</option><option value="ALL">Any language</option>
             </select></label>
             <label className="typing-field typing-scenario-field"><span>Conversation</span><select value={selectedScenario?.id || ''} disabled={busy || loading || !available.length} onChange={(event) => setScenarioId(event.target.value)}>
               {available.map((scenario) => <option key={scenario.id} value={scenario.id}>{scenario.driver} · {titleCase(scenario.channel)}</option>)}
             </select></label>
-            <label className="typing-field"><span>Time per reply</span><select value={duration} disabled={busy || loading} onChange={(event) => setDuration(Number(event.target.value))}>
+            <label className="typing-field"><span>Time per reply</span><select value={duration} disabled={busy || loading || Boolean(trainee)} onChange={(event) => setDuration(Number(event.target.value))}>
               {DURATIONS.map((seconds) => <option key={seconds} value={seconds}>{seconds / 60} minute{seconds === 60 ? '' : 's'}</option>)}
             </select></label>
             <div className="typing-setup-actions">
@@ -270,7 +281,7 @@ export default function TypingTest({ user }) {
         <aside className="typing-side">
           <section className="typing-panel typing-session-note">
             <ShieldCheck size={19} />
-            <div><h2>Your portal session</h2><p>Results are saved to your signed-in account and tagged with your role and site. Only your own history is shown here.</p>
+            <div><h2>{trainee ? 'Your batch room' : 'Your portal session'}</h2><p>{trainee ? 'Results go to your trainer and your daily score. Only your own history is shown here.' : 'Results are saved to your signed-in account and tagged with your role and site. Only your own history is shown here.'}</p>
               <strong>{user.name}</strong><span>{user.site || 'All authorized sites'}</span></div>
           </section>
           <section className="typing-panel typing-history">

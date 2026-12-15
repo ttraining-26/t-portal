@@ -15,12 +15,16 @@ import { FormsHub } from './pages/FormsHub.jsx';
 import TypingTest from './pages/TypingTest.jsx';
 import SimRooms from './pages/SimRooms.jsx';
 import SimScores from './pages/SimScores.jsx';
+import SimBank from './pages/SimBank.jsx';
+import TraineeApp from './pages/TraineeApp.jsx';
+import { getTraineeToken, inviteRoomFromUrl } from './lib/traineeApi.js';
 import Settings from './pages/Settings.jsx';
 import { ViewAsBanner, ViewAsButton } from './components/ViewAs.jsx';
 import { takeResetToken } from './lib/resetToken.js';
 
 function App() {
   const [user, setUser] = useState(null);
+  const [traineeRoom, setTraineeRoom] = useState(() => (getTraineeToken() ? '-' : inviteRoomFromUrl() || null));
   const [structure, setStructure] = useState(null);
   const [access, setAccess] = useState(null);
   const [portalPermissions, setPortalPermissions] = useState(null);
@@ -94,7 +98,8 @@ function App() {
 
   if (loading) return <div className="loading-screen"><span className="loader" /> Loading Training Portal…</div>;
   if (resetToken) return <ResetScreen token={resetToken} onDone={handleResetDone} />;
-  if (!user) return <><AuthScreen onLogin={afterLogin} onNotice={setNotice} />{notice && <div className="toast">{notice}</div>}</>;
+  if (!user && traineeRoom !== null) return <TraineeApp initialRoom={traineeRoom === '-' ? '' : traineeRoom} onExit={() => { setTraineeRoom(null); window.history.replaceState({}, '', window.location.pathname); }} />;
+  if (!user) return <><AuthScreen onLogin={afterLogin} onNotice={setNotice} onTrainee={setTraineeRoom} />{notice && <div className="toast">{notice}</div>}</>;
   if (user.mustChangePassword) return <PasswordChange user={user} onChanged={afterPasswordChange} />;
   if (!structure) return <div className="loading-screen"><div className="notice error">{error || 'Portal configuration could not be loaded.'} <button className="button secondary" onClick={() => bootstrap().catch((reason) => setError(reason.message))}>Retry</button></div></div>;
 
@@ -126,6 +131,7 @@ function App() {
       case 'typing': return <TypingTest user={user} />;
       case 'sim-rooms': return <SimRooms notice={setNotice} />;
       case 'sim-scores': return <SimScores />;
+      case 'sim-bank': return <SimBank notice={setNotice} />;
       case 'users': return <Settings user={user} structure={structure} defaults={defaults} notice={setNotice} onSaved={() => bootstrap().catch(() => {})} />;
       case 'dashboard': return <Overview user={user} routes={routes} query={workflowQuery} onNavigate={navigate} />;
       default: return current?.formId
