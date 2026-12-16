@@ -40,7 +40,7 @@ export function AuthScreen({ onLogin, onNotice, onTrainee }) {
         <span className="eyebrow">TALABAT / DELIVERY HERO</span>
         <h1>Better coaching.<br />Stronger teams.</h1>
         <p>Trainer Observation Portal</p>
-        <div className="brand-foot"><span className="live-dot" /> QUALITY OPERATIONS WORKSPACE</div>
+        <div className="brand-foot"><span><span className="live-dot" /> Training operation workspace</span><small>Created by Ahmed Tarek @ 2026 talabat training team</small></div>
       </section>
       <form className="auth-card" onSubmit={submit}>
         <span className="eyebrow red">Secure sign in</span>
