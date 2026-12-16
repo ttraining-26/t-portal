@@ -41,11 +41,11 @@ if (!portalAuthPepper || portalAuthPepper.length < 16 ||
 }
 try {
   const parsedPortalUrl = new URL(portalAppUrl);
-  if (parsedPortalUrl.protocol !== "https:" || !parsedPortalUrl.pathname.includes("/portal")) {
-    throw new Error("APP_URL must be an HTTPS URL ending in the published portal path.");
+  if (parsedPortalUrl.protocol !== "https:") {
+    throw new Error("APP_URL must be an HTTPS URL of the published portal.");
   }
 } catch {
-  throw new Error("APP_URL must be a valid HTTPS URL ending in the published portal path.");
+  throw new Error("APP_URL must be a valid HTTPS URL of the published portal.");
 }
 
 const adminDb = createClient(supabaseUrl, serviceRoleKey, {
