@@ -71,7 +71,7 @@ the National ID hashing step below.
 | `RESEND_API_KEY`, `MAIL_FROM` | Optional. Send reset codes and temporary passwords by e-mail through Resend. Without them nothing is e-mailed; admins hand over temporary passwords themselves and reset codes cannot be delivered. |
 | `AUTH_PEPPER` | Portal password-hash pepper; at least 16 characters. Keep it private and stable. |
 | `SESSION_HMAC_SECRET` | Portal session/reset-token signing key; at least 32 characters. Keep it private and stable. |
-| `APP_URL` | Full portal URL used in reset emails, e.g. `https://ttraining-26.github.io/t-typing/portal/`. |
+| `APP_URL` | Full portal URL used in reset emails, e.g. `https://ttraining-26.github.io/t-portal/`. |
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided by Supabase automatically. The function requires the
 existing app secrets plus `AUTH_PEPPER`, `SESSION_HMAC_SECRET`, `APP_ORIGIN`, and `APP_URL` at startup. Resend is optional;
@@ -99,14 +99,14 @@ npm run build:portal
 Commit the generated `portal/` directory with the root files from `main`. No GitHub Actions secret is needed:
 the public API base defaults to the existing Supabase project. For a different deployment, `VITE_API_BASE` is an optional
 public build variable (the base URL ending in `/functions/v1/app-api/portal`), not a secret. Set `APP_ORIGIN` to the
-GitHub Pages origin only (no path); `APP_URL` includes `/t-typing/portal/` so password-reset links return to the portal.
+GitHub Pages origin only (no path); `APP_URL` includes `/t-portal/` so password-reset links return to the portal.
 
 ### 3. Deploy `app-api`
 
 ```powershell
 supabase login
 supabase link --project-ref opkngksoguwkliwtmztt
-supabase secrets set APP_SESSION_SECRET="<random>" NATIONAL_ID_PEPPER="<random>" ADMIN_STAFF_CODE="<code>" APP_ORIGIN="https://ttraining-26.github.io" AUTH_PEPPER="<random>" SESSION_HMAC_SECRET="<random>" APP_URL="https://ttraining-26.github.io/t-typing/portal/" RESEND_API_KEY="<resend-key>" MAIL_FROM="Training Portal <training@your-domain>"
+supabase secrets set APP_SESSION_SECRET="<random>" NATIONAL_ID_PEPPER="<random>" ADMIN_STAFF_CODE="<code>" APP_ORIGIN="https://ttraining-26.github.io" AUTH_PEPPER="<random>" SESSION_HMAC_SECRET="<random>" APP_URL="https://ttraining-26.github.io/t-portal/" RESEND_API_KEY="<resend-key>" MAIL_FROM="Training Portal <training@your-domain>"
 supabase functions deploy app-api --project-ref opkngksoguwkliwtmztt --no-verify-jwt
 ```
 
@@ -202,7 +202,7 @@ deno check supabase/functions/app-api/index.ts   # if Deno is installed
 
 ## One URL, one login (staged migration)
 
-- `https://ttraining-26.github.io/t-typing/` is the Training Portal. `/portal/` only redirects to the root (query string and
+- `https://ttraining-26.github.io/t-portal/` is the Training Portal. `/portal/` only redirects to the root (query string and
   reset links are kept). The previous chat simulator is published at `/classic/` until its pages are inside the portal; invite links
   `/?room=CODE` are forwarded there so trainees can still join.
 - Staff sign in **once**, with their portal account (`public.users`). The simulator API (`app-api`) accepts the portal session
