@@ -78,10 +78,10 @@ export default function Dashboard({ data, user, onSelect }) {
             </dl>
           </section>
           <div className="stat-grid two">
-            <article className="stat-card"><strong>{loading ? '…' : total}</strong><span className="stat-label">Total evaluations</span><ClipboardCheck size={18} className="stat-glyph" aria-hidden="true" /></article>
-            <article className="stat-card"><strong>{pct(average(rows))}</strong><span className="stat-label">Average score</span><BarChart3 size={18} className="stat-glyph" aria-hidden="true" /></article>
-            <article className="stat-card"><strong>{new Set(rows.map((row) => row.trainerEmail).filter(Boolean)).size}</strong><span className="stat-label">Trainers evaluated</span><Users size={18} className="stat-glyph" aria-hidden="true" /></article>
-            <article className="stat-card"><strong>{options.sites.length}</strong><span className="stat-label">Sites covered</span><Building2 size={18} className="stat-glyph" aria-hidden="true" /></article>
+            <article className="stat-card"><strong>{loading ? '…' : total}</strong><span className="stat-label">Total evaluations</span><span className="stat-icon tone-orange" aria-hidden="true"><ClipboardCheck size={18} /></span></article>
+            <article className="stat-card"><strong>{pct(average(rows))}</strong><span className="stat-label">Average score</span><span className="stat-icon tone-plum" aria-hidden="true"><BarChart3 size={18} /></span></article>
+            <article className="stat-card"><strong>{new Set(rows.map((row) => row.trainerEmail).filter(Boolean)).size}</strong><span className="stat-label">Trainers evaluated</span><span className="stat-icon tone-green" aria-hidden="true"><Users size={18} /></span></article>
+            <article className="stat-card"><strong>{options.sites.length}</strong><span className="stat-label">Sites covered</span><span className="stat-icon tone-teal" aria-hidden="true"><Building2 size={18} /></span></article>
           </div>
         </aside>
 

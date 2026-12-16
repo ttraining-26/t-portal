@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, FileText, MoreHorizontal, Printer, Search } from 'lucide-react';
+import { CalendarClock, CalendarDays, CheckCircle2, Clock3, Download, FileText, MoreHorizontal, Printer, RotateCcw, Search, Users, XCircle } from 'lucide-react';
 import { api, dateLabel, titleCase } from '../api.js';
 import { Modal, PageHeader, Pagination } from '../components/common.jsx';
 import { ApproveModal, ResendModal, ScheduleModal } from '../components/HubActions.jsx';
 import { EXPORT_ROW_CAP, rowsToCsv } from '../lib/csvExport.js';
 import { canDo, canExport, statusesFor } from '../lib/hubActions.js';
+import DateRange from '../components/DateRange.jsx';
 import Select from '../components/Select.jsx';
+import { hubListQuery } from '../lib/hubListFilters.js';
 
 export function SubmissionTable({ rows, onSelect }) {
   if (!rows.length) return <div className="empty-state"><FileText size={25} /><strong>No submissions to show</strong><span>New evaluations will appear here.</span></div>;
@@ -26,14 +28,31 @@ export function SubmissionTable({ rows, onSelect }) {
 }
 
 const HIDDEN_KEYS = new Set(['id', 'collection', 'createdBy', 'submittedBy', 'createdAt', 'updatedAt', 'status', 'emailStatus', 'timestamp']);
+const EMPTY_DEMO_FILTERS = { from: '', to: '', site: '', demoLob: '', status: '' };
 
 /** Records submitted through hub forms (Demo Request, Material, Activities, custom forms). */
 function DemoStats() {
-  const [stats, setStats] = useState(null);
-  useEffect(() => { api('/stats/demo').then(setStats).catch(() => setStats(null)); }, []);
-  if (!stats) return null;
-  const cards = [['Candidates', stats.total], ['Accepted', stats.accepted], ['Re-demo', stats.redemo], ['Rejected', stats.rejected], ['Pending', stats.pending]];
-  return <div className="stat-grid five">{cards.map(([label, value]) => <article className="stat-card tile" key={label}><span className="stat-label">{label}</span><strong>{value}</strong></article>)}</div>;
+  const [state, setState] = useState({ stats: null, error: '' });
+  useEffect(() => {
+    let live = true;
+    api('/stats/demo').then((stats) => { if (live) setState({ stats, error: '' }); })
+      .catch((reason) => { if (live) setState({ stats: null, error: reason.message }); });
+    return () => { live = false; };
+  }, []);
+  const cards = [
+    ['Candidates', 'total', Users, 'tone-blue'],
+    ['Accepted', 'accepted', CheckCircle2, 'tone-green'],
+    ['Re-demo', 'redemo', RotateCcw, 'tone-amber'],
+    ['Rejected', 'rejected', XCircle, 'tone-orange'],
+    ['Pending', 'pending', Clock3, 'tone-plum'],
+  ];
+  return <>
+    {state.error && <div className="notice error" role="alert">Demo statistics could not be loaded: {state.error}</div>}
+    <div className="stat-grid five">{cards.map(([label, key, Icon, tone]) => <article className="stat-card tile demo-stat" key={key}>
+      <span className={`stat-icon ${tone}`} aria-hidden="true"><Icon size={18} /></span>
+      <span className="stat-label">{label}</span><strong>{state.stats ? state.stats[key] : '…'}</strong>
+    </article>)}</div>
+  </>;
 }
 
 export function HubRecords({ form, user, portalPermissions }) {
@@ -48,20 +67,22 @@ export function HubRecords({ form, user, portalPermissions }) {
   const [note, setNote] = useState(null);
   const [tick, setTick] = useState(0);
   const [statsKey, setStatsKey] = useState(0);
+  const [filters, setFilters] = useState(EMPTY_DEMO_FILTERS);
   const mayEdit = canDo(portalPermissions, user, 'editStatus');
   const mayApprove = collection === 'materials' && canDo(portalPermissions, user, 'approveMaterials');
   const maySchedule = collection === 'demoRequests' && canDo(portalPermissions, user, 'scheduleDemos');
   const mayResend = Boolean(form.postSubmit?.email) && canDo(portalPermissions, user, 'resendEmail');
   const statuses = statusesFor(collection, form);
   const demoView = collection === 'demoRequests';
-  useEffect(() => { setPage(1); setSearch(''); setNote(null); }, [collection]);
+  useEffect(() => { setPage(1); setSearch(''); setFilters(EMPTY_DEMO_FILTERS); setNote(null); }, [collection]);
   useEffect(() => {
     let live = true;
     setError('');
-    api(`/hub/${encodeURIComponent(collection)}?page=${page}&pageSize=25&search=${encodeURIComponent(search)}`)
+    const query = hubListQuery({ page, pageSize: 25, search, filters: demoView ? filters : {} });
+    api(`/hub/${encodeURIComponent(collection)}?${query}`)
       .then((data) => { if (live) setResult(data); }).catch((reason) => { if (live) setError(reason.message); });
     return () => { live = false; };
-  }, [collection, page, search, tick]);
+  }, [collection, page, search, filters, tick, demoView]);
   const done = (_row, text, warn) => { setDialog(null); setNote({ ok: !warn, text }); setTick((n) => n + 1); setStatsKey((n) => n + 1); };
   async function changeStatus(row, status) {
     setNote(null);
@@ -70,16 +91,36 @@ export function HubRecords({ form, user, portalPermissions }) {
   const rows = result?.rows || [];
   const title = (row) => row.title || row.candidateEmail || row.agentName || row.meetingType || titleCase(form.id);
   const labels = Object.fromEntries(Object.values(form.sections || {}).flat().concat(form.fields || []).map((field) => [field.id, field.label]));
+  const formFields = Object.values(form.sections || {}).flat().concat(form.fields || []);
+  const filterOptions = (id) => formFields.find((field) => field.id === id)?.options || [];
+  const options = (values) => values.map((value) => typeof value === 'object' ? value.value ?? value.label : value).filter(Boolean);
+  const filterActive = Object.values(filters).some(Boolean);
+  const changeFilter = (key, value) => { setPage(1); setFilters((current) => ({ ...current, [key]: value })); };
   return (
     <section className="panel">
       <div className="toolbar"><label className="searchbox"><Search size={16} /><input placeholder={`Search ${form.label || form.id}`} value={search} onChange={(event) => { setPage(1); setSearch(event.target.value); }} /></label><span className="muted">{result?.total ?? rows.length} records</span></div>
       {collection === 'demoRequests' && <DemoStats key={statsKey} />}
+      {demoView && <div className="filter-row hub-filter-row" aria-label="Filter demo requests">
+        <DateRange label="Submitted date" value={{ from: filters.from, to: filters.to }} onChange={({ from, to }) => { setPage(1); setFilters((current) => ({ ...current, from, to })); }} />
+        <Select size="sm" aria-label="Filter by site" value={filters.site} onChange={(event) => changeFilter('site', event.target.value)}>
+          <option value="">All sites</option>{options(filterOptions('site')).map((value) => <option key={value} value={value}>{value}</option>)}
+        </Select>
+        <Select size="sm" aria-label="Filter by demo LOB" value={filters.demoLob} onChange={(event) => changeFilter('demoLob', event.target.value)}>
+          <option value="">All demo LOBs</option>{options(filterOptions('demoLob')).map((value) => <option key={value} value={value}>{value}</option>)}
+        </Select>
+        <Select size="sm" aria-label="Filter by status" value={filters.status} onChange={(event) => changeFilter('status', event.target.value)}>
+          <option value="">All statuses</option>{statuses.map((value) => <option key={value} value={value}>{value}</option>)}
+        </Select>
+        <button type="button" className="button quiet small" disabled={!filterActive} onClick={() => { setPage(1); setFilters(EMPTY_DEMO_FILTERS); }}>
+          <RotateCcw size={14} /> Reset filters
+        </button>
+      </div>}
       {error && <div className="notice error">{error}</div>}
       {note && <div className={`notice ${note.ok ? '' : 'error'}`} role="status">{note.text}</div>}
       {!rows.length ? <div className="empty-state"><FileText size={25} /><strong>No records yet</strong><span>Submissions of this form appear here.</span></div> : (
         <div className="table-scroll"><table>
           <thead>{demoView
-            ? <tr><th>Date</th><th>Submitted by</th><th>Site</th><th>Candidate</th><th>Demo LOB</th><th>Requested</th><th>Result</th><th className="num">Score</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr>
+            ? <tr><th>Date</th><th>Submitted by</th><th>Site</th><th>Candidate</th><th>Demo LOB</th><th>Requested</th><th>Result</th><th className="num">Score</th><th>Status</th><th>Schedule</th><th><span className="sr-only">Actions</span></th></tr>
             : <tr><th>Date</th><th>Record</th><th>Site</th><th>Submitted by</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr>}</thead>
           <tbody>{rows.map((row) => (
             <tr key={row.id} className="clickable-row" onClick={() => setOpen(row)}>
@@ -93,6 +134,10 @@ export function HubRecords({ form, user, portalPermissions }) {
               <td onClick={(event) => event.stopPropagation()}>{mayEdit
                 ? <Select size="sm" className="status-select" aria-label="Status" value={row.status || statuses[0]} onChange={(event) => changeStatus(row, event.target.value)}>{[...new Set([row.status, ...statuses].filter(Boolean))].map((item) => <option key={item}>{item}</option>)}</Select>
                 : <span className="status-tag">{row.status || 'Submitted'}</span>}{row.scheduledDate && <small>{row.scheduledDate} {row.scheduledTime}</small>}</td>
+              {demoView && <td onClick={(event) => event.stopPropagation()}>{maySchedule
+                ? <button type="button" className="button quiet small schedule-action" onClick={() => setDialog({ type: 'schedule', row })}>
+                  {row.scheduledDate ? <CalendarClock size={14} /> : <CalendarDays size={14} />}{row.scheduledDate ? 'Reschedule' : 'Schedule'}
+                </button> : '—'}</td>}
               <td className="row-menu" onClick={(event) => event.stopPropagation()}>
                 <button className="icon-button" aria-label="Row actions" aria-haspopup="menu" aria-expanded={menu === row.id} onClick={() => setMenu(menu === row.id ? null : row.id)}><MoreHorizontal size={17} /></button>
                 {menu === row.id && <div className="action-menu" role="menu" onMouseLeave={() => setMenu(null)}>

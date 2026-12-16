@@ -38,6 +38,7 @@ import { sendHubConfirmation } from './hub-email.js';
 import { decideViewAs, previewUser } from './view-as.js';
 import { MAX_UPLOAD_BYTES, driveConfig, normalizeFileLink, safeFileName, uploadToDrive, validateUpload } from './drive.js';
 import { visibleHubFields } from './hub-forms.js';
+import { applyDemoRequestListFilters } from './hub-list-filters.js';
 import {
   canEditSubmission,
   canManageUsers,
@@ -896,6 +897,11 @@ app.get('/api/hub/:collection', authRequired(), asyncRoute(async (req, res) => {
   }
   if (req.user.role === 'trainer') filters.created_by = `eq.${req.user.email}`;
   if (req.user.role === 'sr_trainer') filters.created_by = `eq.${req.user.email}`;
+  if (collection === 'demoRequests') {
+    const applied = applyDemoRequestListFilters(filters, req.query, req.user, form.definition, schema);
+    if (applied.error) return res.status(400).json({ error: applied.error });
+    Object.assign(filters, applied.filters);
+  }
   const page = Math.max(1, Number(req.query.page) || 1);
   const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 25));
   const search = escapeSearch(req.query.search);
